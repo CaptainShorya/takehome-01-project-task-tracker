@@ -866,3 +866,34 @@ Agreement to switch to JavaScript, with an explanation of what TypeScript would 
 ### What I corrected
 
 <!-- Fill in if you changed anything after reviewing. -->
+
+### Prompt 3: publishing
+
+> Do this work for me as well 1 and 2
+
+It logged Prompt 1 above verbatim, created the public GitHub repository through my browser (I was already signed in), and pushed the first commits.
+
+## Session 1: foundation (project structure, database, sign-in)
+
+Tool: Claude Code, 2026-12-08.
+
+### Prompt 4
+
+> Before deployment, start with the session 1 task and after the completion of the task tell me about it
+
+### What I got
+
+The npm workspaces (`shared`, `server`, `client`), the full schema as a SQL migration with a small migration runner, sign-in with server-side sessions (bcrypt, httpOnly cookie, login rate limit, CSRF guard), a seed script for demo users, a React login page and navigation shell, and 23 automated tests against a real PostgreSQL test database. It checked the installed library versions before writing code against them (Mantine 9, React Router 8, Vite 8, Vitest 5, Zod 4 were newer than it knew). It also deliberately disabled the CSRF guard once, to prove the tests catch it.
+
+### What went wrong, and what we did
+
+1. **The login page crashed on the first keystroke.** The AI-written input handler read `event.currentTarget.value` *inside* the `setValues(v => …)` updater. React runs that updater later, when `currentTarget` is already `null`, so the page went blank with `Cannot read properties of null (reading 'value')`. The build and all 23 server tests passed: only signing in through a real browser exposed it. The fix reads the value first: `const { value } = event.currentTarget;` then calls `setValues`. **Lesson:** passing server tests don't prove the UI works, so I click through every session's work in the browser.
+2. **The database migration failed:** Windows Application Control blocked the `citext` and `pg_trgm` extension DLLs. Rather than weaken a Windows security setting, the schema was changed to need no extensions (see `decisions.md`, Decision 3, which is my reversed decision).
+
+### Prompts 5–6: database access
+
+> I don't know the password, walk me through resetting it
+
+> Done all these steps for me and ask me for password
+
+I didn't know my local `postgres` password. Instead of resetting it and pasting a password into the chat, the AI proposed (and I chose) creating a dedicated `tasktracker` database login with a generated password written straight into the git-ignored `server/.env`. It ran a script as Administrator (one UAC prompt) that relaxed localhost authentication for about 10 seconds, created the login and databases, and restored the original `pg_hba.conf`. It then checked that a password-less login was refused again.

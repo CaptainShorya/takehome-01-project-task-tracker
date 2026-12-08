@@ -6,3 +6,48 @@ Answer each of these, in your own words.
 - What order did you build in, and why that order?
 - What did you estimate versus what it actually took?
 - What did you cut when you ran short?
+
+<!-- Rewrite the summary in your own words at the end. The session log below is the raw record. -->
+
+## The plan
+
+Six sessions of about 2 hours, each ending with something working and committed (full detail in `docs/spec.md` §15):
+
+| Session | Goal |
+|---|---|
+| 1 | Foundation: project structure, full database schema, sign-in, demo users, first deploy |
+| 2 | Projects, membership, task create/edit/delete, history timeline and comments |
+| 3 | Task lifecycle rules, blockers, assignment |
+| 4 | Search, filters, sorting and pagination, My tasks, bulk actions, CSV export |
+| 5 | Dashboard, overdue alerts, realistic demo data |
+| 6 | Hardening, security tests, docs, submission |
+
+The order puts the riskiest shared foundations first. Sign-in and "who can see what" sit under every other feature. The history table goes in the first schema, because every later change has to write history from day one rather than having it added afterwards.
+
+## Session log
+
+### Session 0: spec (2026-12-08)
+
+- Read the brief and wrote `docs/spec.md` with AI help. Switched the stack from TypeScript to JavaScript (Decision 1).
+- Set up git and the public GitHub repo.
+
+### Session 1: foundation (2026-12-08)
+
+**Planned:** structure, schema, sign-in, seed users, login page and shell, **first deploy**.
+
+**Done:**
+- npm workspaces: `shared/` (constants, error codes, login schema), `server/`, `client/`.
+- The full schema as migration `001`, plus optional search indexes in `002`. Migration runner and a script that creates the databases.
+- Sign-in: login, logout and "who am I" endpoints. Sessions in the database, bcrypt hashing, login rate limit, CSRF guard, health check.
+- Seed script with 2 managers and 5 members.
+- React login page, a signed-in navigation shell, and placeholder pages.
+- 23 automated tests (sign-in, sessions, request guards, rules the database enforces). Checked by hand in the browser as both roles.
+
+**Not done / moved:** the first deploy. I chose to finish and check everything locally first, so it happens before session 2 starts.
+
+**Where time went that wasn't planned:**
+- I didn't know my local PostgreSQL password. Solved with a dedicated app database login (see `ai-prompts.md`).
+- Windows blocked PostgreSQL extensions, so the schema changed to need none (Decision 3).
+- A login form bug only showed up in the browser.
+
+**Estimate vs actual:** <!-- fill in: planned 2h; actual ? -->
