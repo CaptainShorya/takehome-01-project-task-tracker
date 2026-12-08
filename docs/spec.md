@@ -441,7 +441,7 @@ Two roles. [C G1] A manager doesn't need to be a project member to *see or manag
 | Layer | Choice | Why | Alternatives considered |
 |---|---|---|---|
 | Language | **JavaScript (ES modules, Node ≥ 20)** everywhere | The developer's fluent language. One language on both sides, so the state machine and validation schemas are **shared** between UI and server and the UI can't drift from the server rules (FR-035). | TypeScript (compile-time safety, but a new language to learn inside a 12 h budget); Python/Django (transition logic would be duplicated in JS) |
-| Database | **PostgreSQL** (Supabase or Neon free tier) | Needed features: row locks, CHECK and composite FKs, partial indexes, `pg_trgm` for substring search, triggers for append-only history, recursive CTEs for cycle detection. **This choice holds whatever language is picked.** | SQLite (no host-friendly persistence on free tiers, weaker concurrency); MongoDB (relational data, poor fit) |
+| Database | **PostgreSQL** (Supabase or Neon free tier) | Needed features: row locks, CHECK and composite FKs, partial indexes, optional `pg_trgm` indexes for substring search, triggers for append-only history, recursive CTEs for cycle detection. **This choice holds whatever language is picked.** | SQLite (no host-friendly persistence on free tiers, weaker concurrency); MongoDB (relational data, poor fit) |
 | DB access | **`pg` (node-postgres) with hand-written, parameterised SQL** + plain `.sql` migration files run by a small script that records applied files in a `schema_migrations` table | Every query is visible SQL, so it's easy to explain in the interview. The DDL in §9.3 is used as-is. Row locks, CTEs and triggers need raw SQL anyway. Without TypeScript, an ORM's main benefit (typed queries) is gone. | Drizzle/Prisma (their value is mostly TypeScript types); Knex (query builder, fine but one more API to learn) |
 | API server | **Node + Express** (or Fastify) | Minimal, well known, easy to serve the SPA from the same process. | NestJS (too much ceremony for 12 h); Next.js route handlers (viable, but mixes concerns) |
 | Validation | **Zod** in the `shared/` package | One schema validates requests on the server and forms on the client. | Hand-written validation |
@@ -724,7 +724,7 @@ SELECT EXISTS (SELECT 1 FROM chain WHERE id = $A) AS creates_cycle;
 ### 8.12 Validation rules summary
 | Field | Rule |
 |---|---|
-| email | Valid format, ≤ 254 characters, compared case-insensitively (citext) |
+| email | Valid format, ≤ 254 characters. Trimmed and lowercased on input; the DB requires lowercase, so comparisons are case-insensitive |
 | password | ≥ 8 characters (for user creation, FR-008) |
 | project.key | `^[A-Z][A-Z0-9]{1,9}$` after upper-casing, unique |
 | project.name | 1–100 characters after trim |
@@ -777,7 +777,7 @@ erDiagram
 
     USERS {
         uuid id PK
-        citext email UK
+        text email UK
         text name
         user_role role
         text password_hash
@@ -862,10 +862,9 @@ erDiagram
 
 ### 9.3 Reference DDL (PostgreSQL ≥ 14)
 
-```sql
-CREATE EXTENSION IF NOT EXISTS citext;
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
+> **Implemented 2026-12-08** as `server/src/db/migrations/001_initial_schema.sql` and `002_optional_search_indexes.sql`. Those files are now authoritative. One change from the original design: **no extension is required.** The local Windows machine's Application Control policy blocks PostgreSQL extension DLLs, so `citext` was replaced by lowercase `text` with a CHECK constraint, and the `pg_trgm` search indexes moved to an optional migration that skips itself where the extension can't load (they only affect speed). See `docs/decisions.md`.
 
+```sql
 CREATE TYPE user_role       AS ENUM ('manager', 'member');
 CREATE TYPE task_status     AS ENUM ('backlog', 'in_progress', 'in_review', 'blocked', 'done');
 CREATE TYPE task_priority   AS ENUM ('low', 'medium', 'high', 'urgent');   -- declaration order = sort order
@@ -874,7 +873,7 @@ CREATE TYPE task_event_type AS ENUM ('created', 'field_changed', 'status_changed
 
 CREATE TABLE users (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  email         citext NOT NULL UNIQUE,
+  email         text   NOT NULL UNIQUE CHECK (email = lower(btrim(email)) AND char_length(email) BETWEEN 3 AND 254),
   name          text   NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 100),
   role          user_role NOT NULL DEFAULT 'member',
   password_hash text   NOT NULL,
@@ -940,8 +939,9 @@ CREATE INDEX tasks_project_status_idx ON tasks (project_id, status)     WHERE de
 CREATE INDEX tasks_open_due_idx       ON tasks (due_date)               WHERE deleted_at IS NULL AND status <> 'done';
 CREATE INDEX tasks_updated_idx        ON tasks (updated_at DESC, id)    WHERE deleted_at IS NULL;
 CREATE INDEX tasks_completed_idx      ON tasks (completed_at)           WHERE deleted_at IS NULL AND status = 'done';
-CREATE INDEX tasks_title_trgm_idx     ON tasks USING gin (title gin_trgm_ops);
-CREATE INDEX tasks_desc_trgm_idx      ON tasks USING gin (description gin_trgm_ops);
+-- Optional (002): created only where pg_trgm can load.
+--   CREATE INDEX tasks_title_trgm_idx ON tasks USING gin (title gin_trgm_ops);
+--   CREATE INDEX tasks_desc_trgm_idx  ON tasks USING gin (description gin_trgm_ops);
 
 CREATE TABLE task_assignees (
   task_id     uuid NOT NULL,
