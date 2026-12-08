@@ -1,0 +1,13 @@
+{
+  "name": "@tt/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Code used by both the server and the browser: constants, error codes, validation schemas.",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

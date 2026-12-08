@@ -1,0 +1,3 @@
+# Store text files with LF line endings in the repo, so scripts and SQL behave the same on
+# Windows (development) and Linux (Render).
+* text=auto eol=lf

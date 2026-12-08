@@ -1,0 +1,24 @@
+{
+  "name": "task-tracker",
+  "private": true,
+  "type": "module",
+  "description": "Project & task tracker (take-home assignment). See docs/spec.md.",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "db:create": "npm run db:create -w server",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:seed": "npm run db:seed -w server",
+    "test": "npm test -w server"
+  }
+}
