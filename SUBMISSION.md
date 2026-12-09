@@ -50,7 +50,7 @@ Other seeded accounts (same password): leo@example.com (manager), daniel@, amara
 
 ## How much time did you actually spend?
 
-<!-- Fill in your own total hours here. -->
+About 6 to 7 hours, against the 12-hour budget in the brief. The git history shows when: a short first sitting on 8 December (spec, project setup and sign-in), then most of the build on 9 December (the first deploy, then everything else). The first deploy took longer than planned because of the local database password, Windows blocking the Postgres extensions, and connecting Render to Supabase (details in `docs/plan.md`). I used AI heavily (Claude Code) to write most of the code, and I directed it, reviewed it and checked it with tests and by hand on the live site; every prompt is in `docs/ai-prompts.md`.
 
 ## What would you do next, with another 12 hours?
 
