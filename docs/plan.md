@@ -51,3 +51,11 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 - A login form bug only showed up in the browser.
 
 **Estimate vs actual:** Planned 2 hours for everything in session 1. The code and tests took about as long as planned. The extra time went on three things I didn't plan for: the local database password, Windows blocking the extensions, and the deploy (done in a separate sitting). <!-- add your own total hours here -->
+
+### Session 2: projects, membership, tasks (2026-12-09)
+
+**Done:** visibility policy (`server/src/policies/access.js`), projects (create, edit, archive/restore), membership (add, remove with unassign), tasks (create, edit, soft delete, paged list), history (`recordEvent`) and comments, 31 new tests (54 in total, all passing). Client: Projects, Project detail and Task detail pages.
+
+**Not yet checked by hand in the browser:** the three new pages build, but I haven't clicked through them yet. Do that first thing next time (manager and member), then redeploy by pushing.
+
+**Estimate vs actual:** <!-- fill in -->
