@@ -48,3 +48,16 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Rejected:** Database triggers on the `tasks` table that write history automatically.
 - **Why:** In app code I know who made the change and can write a readable entry ("changed the title from A to B"). Triggers would also catch changes made by hand in SQL, but they are harder to explain and test. To keep the history trustworthy anyway, the history table itself can't be edited or deleted (Decision 5).
 
+
+## Decision 8: One state-machine file, and the server tells the UI which buttons to show
+
+- **Chose:** The lifecycle rules live in one pure file, `shared/src/stateMachine.js`. The server uses it to refuse illegal moves, and also to build `allowedTransitions` for each task. The UI only draws those buttons. The "all blockers are Done" check needs the database, so it is done in the service, not in that file. A move that is legal but refused right now (Done while a blocker is unfinished) is shown disabled with the reason.
+- **Rejected:** Copying the rules into the UI, or hiding the Done button.
+- **Why:** With one copy of the rules, the UI and the server can't disagree. Showing a disabled button with the reason answers "why can't I finish this?" without a failed click.
+- **Also decided:** Reopening goes to In Progress. In Review can't go back to In Progress. The Done check only runs at the moment of moving to Done, so adding an unfinished blocker to a task that is already Done does not move it back (the spec asks for this to be written down).
+
+## Decision 9: Dependency edits take turns per project
+
+- **Chose:** Adding or removing a blocker first locks the project row, then the task row. The cycle check is one recursive SQL query that finds every task the blocker already waits on, directly or through others.
+- **Rejected:** Checking only for direct two-task loops, or no lock.
+- **Why:** Without the lock, two people could add A-blocks-B and B-blocks-A at the same moment, each passing the check, and create a loop. The cost is that dependency edits in one project are slightly slower when many happen at once, which is fine at this size.

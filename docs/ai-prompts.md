@@ -917,3 +917,21 @@ The visibility rule (one shared function), the projects and membership API, task
 3. **I couldn't find the Delete button.** The code was fine, but I was looking at the project page. Delete lives on the task page, reached by clicking a task title. This is a small usability gap: someone new could miss it.
 4. **I declined the AI's browser testing** to save my usage limit. Instead the AI gave me a step-by-step checklist and I did the manual checks myself on the live site. Everything passed.
 
+
+## Session 3: lifecycle, blockers, assignment (2026-12-09)
+
+Tool: Claude Code.
+
+### Prompt 8
+
+> Start Session 3
+
+### What I got
+
+The state machine in `shared/` (with a unit test for every status pair), `POST /tasks/:id/transitions` with row locks and the blocker check, `allowedTransitions` in the task data, add/remove blockers with a cycle check, assign/unassign, and three UI pieces on the task page (status buttons, assignee picker, blocker picker). 45 new tests, 99 in total. The AI first read the spec sections for this session and the existing task code.
+
+### What went wrong, and what we did
+
+1. **Nothing failed on the first run, which again I did not take as proof.** The tests include the hard cases: two people moving the same task at once (one wins, one is refused), and a three-task loop.
+2. **The pickers have limits.** The blocker picker offers the first 100 tasks of the project, so a project with more would need a search call. Fine for now, noted for later.
+3. **I have not checked the UI by hand yet.** The AI only built the client. The manual checklist is the next step.

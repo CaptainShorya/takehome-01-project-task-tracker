@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ERROR_CODES, commentSchema, updateTaskSchema } from '@tt/shared';
+import { ERROR_CODES, STATUSES, commentSchema, updateTaskSchema } from '@tt/shared';
 import { requireAuth } from '../auth/requireAuth.js';
 import { AppError } from '../errors.js';
 import { requireManager, uuidParam } from '../policies/access.js';
@@ -57,4 +57,26 @@ tasksRouter.get('/:id/timeline', async (req, res) => {
 tasksRouter.post('/:id/comments', async (req, res) => {
   const { body } = commentSchema.parse(req.body ?? {});
   res.status(201).json({ event: await tasks.addComment(req.user, uuidParam(req.params.id), body) });
+});
+
+tasksRouter.post('/:id/transitions', async (req, res) => {
+  const to = req.body?.to;
+  if (!STATUSES.includes(to)) throw validationError('to', `Must be one of: ${STATUSES.join(', ')}`);
+  res.json({ task: await tasks.transitionTask(req.user, uuidParam(req.params.id), to) });
+});
+
+tasksRouter.put('/:id/assignees/:userId', async (req, res) => {
+  res.json(await tasks.assignUser(req.user, uuidParam(req.params.id), uuidParam(req.params.userId)));
+});
+
+tasksRouter.delete('/:id/assignees/:userId', async (req, res) => {
+  res.json(await tasks.unassignUser(req.user, uuidParam(req.params.id), uuidParam(req.params.userId)));
+});
+
+tasksRouter.put('/:id/blockers/:blockerId', async (req, res) => {
+  res.json(await tasks.addBlocker(req.user, uuidParam(req.params.id), uuidParam(req.params.blockerId)));
+});
+
+tasksRouter.delete('/:id/blockers/:blockerId', async (req, res) => {
+  res.json(await tasks.removeBlocker(req.user, uuidParam(req.params.id), uuidParam(req.params.blockerId)));
 });

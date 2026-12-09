@@ -1,9 +1,9 @@
-import { ERROR_CODES } from '@tt/shared';
+import { ERROR_CODES, STATUS_LABELS, evaluateTransition, legalTargets } from '@tt/shared';
 import { pool } from '../db/pool.js';
 import { withTransaction } from '../db/transaction.js';
 import { AppError, notFound } from '../errors.js';
 import { projectVisibility } from '../policies/access.js';
-import { recordEvent, taskSnapshot } from './events.js';
+import { recordEvent, taskSnapshot, userSnapshot } from './events.js';
 
 const archivedError = () =>
   new AppError(409, ERROR_CODES.PROJECT_ARCHIVED, 'This project is archived and read-only. Restore it to make changes.');
@@ -28,6 +28,26 @@ async function getTaskRow(db, user, taskId, { lock = false } = {}) {
   return rows[0];
 }
 
+/**
+ * The moves the UI may offer, from the same state machine the server enforces. A move that is legal
+ * but currently refused (Done while blockers are unfinished, or an archived project) is listed as
+ * disabled with the reason, so the UI can show why instead of hiding it.
+ */
+function allowedTransitions(row, unfinishedBlockers) {
+  const archived = row.project_archived_at !== null;
+  return legalTargets(row.status, row.blocked_from).map((to) => {
+    if (archived) return { to, enabled: false, reason: 'This project is archived and read-only.' };
+    if (to === 'done' && unfinishedBlockers.length > 0) {
+      return { to, enabled: false, reason: blockersMessage(row, unfinishedBlockers) };
+    }
+    return { to, enabled: true };
+  });
+}
+
+const blockersMessage = (row, list) =>
+  `Can't complete ${refOf(row)}: it's blocked by unfinished ${list.length === 1 ? 'task' : 'tasks'} ` +
+  list.map((b) => `${b.ref} '${b.title}' (${STATUS_LABELS[b.status]})`).join(', ') + '.';
+
 /** The full task as the API returns it. */
 async function toTaskDto(db, row) {
   const [assignees, blockers, blocking] = await Promise.all([
@@ -50,6 +70,8 @@ async function toTaskDto(db, row) {
     ),
   ]);
   const brief = (r) => ({ id: r.id, ref: `${r.key}-${r.number}`, title: r.title, status: r.status });
+  const blockerList = blockers.rows.map(brief);
+  const unfinished = blockerList.filter((b) => b.status !== 'done');
   return {
     id: row.id,
     ref: refOf(row),
@@ -62,7 +84,8 @@ async function toTaskDto(db, row) {
     blockedFrom: row.blocked_from,
     dueDate: row.due_date,
     assignees: assignees.rows,
-    blockers: blockers.rows.map(brief),
+    blockers: blockerList,
+    allowedTransitions: allowedTransitions(row, unfinished),
     blocking: blocking.rows.map(brief),
     completedAt: row.completed_at,
     createdAt: row.created_at,
@@ -257,4 +280,171 @@ export async function addComment(actor, taskId, body) {
     );
     return toEvent(rows[0]);
   });
+}
+
+/** Moves a task along the lifecycle (docs/spec.md section 8.3). Illegal moves are refused with the reason. */
+export async function transitionTask(actor, taskId, to) {
+  await withTransaction(async (tx) => {
+    const row = await getTaskRow(tx, actor, taskId, { lock: true }); // two moves at once take turns here
+    if (row.project_archived_at !== null) throw archivedError();
+
+    const result = evaluateTransition(row.status, row.blocked_from, to);
+    if (!result.legal) {
+      throw new AppError(409, result.code, result.message, { legalTargets: result.legalTargets });
+    }
+
+    if (result.action === 'complete') {
+      // FOR SHARE: a blocker can't be reopened between this check and our commit.
+      const { rows: open } = await tx.query(
+        `SELECT t.id, t.number, t.title, t.status, p.key
+         FROM task_dependencies d JOIN tasks t ON t.id = d.blocker_task_id JOIN projects p ON p.id = t.project_id
+         WHERE d.task_id = $1 AND t.deleted_at IS NULL AND t.status <> 'done'
+         ORDER BY t.number
+         FOR SHARE OF t`,
+        [taskId],
+      );
+      if (open.length > 0) {
+        const list = open.map((b) => ({ id: b.id, ref: `${b.key}-${b.number}`, title: b.title, status: b.status }));
+        throw new AppError(409, ERROR_CODES.BLOCKERS_UNFINISHED, blockersMessage(row, list), { blockers: list });
+      }
+    }
+
+    const blockedFrom = result.action === 'block' ? row.status : null;
+    const completedAt = result.action === 'complete' ? 'now()' : result.action === 'reopen' ? 'NULL' : 'completed_at';
+    await tx.query(
+      `UPDATE tasks SET status = $2, blocked_from = $3, completed_at = ${completedAt} WHERE id = $1`,
+      [taskId, to, blockedFrom],
+    );
+    await recordEvent(tx, { taskId, actorId: actor.id, type: 'status_changed', oldValue: row.status, newValue: to });
+  });
+  return getTask(actor, taskId);
+}
+
+/** Assign a project member to a task. Already assigned: nothing changes and nothing is recorded. */
+export async function assignUser(actor, taskId, userId) {
+  const changed = await withTransaction(async (tx) => {
+    const row = await getTaskRow(tx, actor, taskId, { lock: true });
+    if (row.project_archived_at !== null) throw archivedError();
+
+    const { rows: member } = await tx.query(
+      `SELECT u.id, u.name FROM project_members m JOIN users u ON u.id = m.user_id
+       WHERE m.project_id = $1 AND m.user_id = $2`,
+      [row.project_id, userId],
+    );
+    if (member.length === 0) {
+      throw new AppError(409, ERROR_CODES.NOT_A_PROJECT_MEMBER, 'Only members of this project can be assigned to its tasks.');
+    }
+    const { rowCount } = await tx.query(
+      `INSERT INTO task_assignees (task_id, user_id, project_id, assigned_by) VALUES ($1, $2, $3, $4)
+       ON CONFLICT DO NOTHING`,
+      [taskId, userId, row.project_id, actor.id],
+    );
+    if (rowCount === 0) return false;
+    await recordEvent(tx, { taskId, actorId: actor.id, type: 'assigned', newValue: userSnapshot(member[0]) });
+    return true;
+  });
+  return { task: await getTask(actor, taskId), changed };
+}
+
+/** Remove an assignee. Not assigned: nothing changes. */
+export async function unassignUser(actor, taskId, userId) {
+  const changed = await withTransaction(async (tx) => {
+    const row = await getTaskRow(tx, actor, taskId, { lock: true });
+    if (row.project_archived_at !== null) throw archivedError();
+
+    const { rows } = await tx.query(
+      `DELETE FROM task_assignees a USING users u
+       WHERE a.task_id = $1 AND a.user_id = $2 AND u.id = a.user_id RETURNING u.id, u.name`,
+      [taskId, userId],
+    );
+    if (rows.length === 0) return false;
+    await recordEvent(tx, { taskId, actorId: actor.id, type: 'unassigned', oldValue: userSnapshot(rows[0]) });
+    return true;
+  });
+  return { task: await getTask(actor, taskId), changed };
+}
+
+/**
+ * Locks the project (so two dependency edits in one project take turns, which is what makes the
+ * cycle check safe), then locks the task. Returns the locked task row.
+ */
+async function lockForDependencyChange(tx, actor, taskId) {
+  const visible = await getTaskRow(tx, actor, taskId);
+  await tx.query('SELECT id FROM projects WHERE id = $1 FOR UPDATE', [visible.project_id]);
+  const row = await getTaskRow(tx, actor, taskId, { lock: true });
+  if (row.project_archived_at !== null) throw archivedError();
+  return row;
+}
+
+/** "blockerId blocks taskId". Rules: not itself, same project, no cycle (docs/spec.md section 8.10). */
+export async function addBlocker(actor, taskId, blockerId) {
+  const changed = await withTransaction(async (tx) => {
+    if (taskId === blockerId) {
+      throw new AppError(400, ERROR_CODES.SELF_DEPENDENCY, 'A task can not block itself.');
+    }
+    const row = await lockForDependencyChange(tx, actor, taskId);
+    const blocker = await getTaskRow(tx, actor, blockerId); // 404 if missing, deleted or not visible
+    if (blocker.project_id !== row.project_id) {
+      throw new AppError(400, ERROR_CODES.CROSS_PROJECT_DEPENDENCY, 'A blocker must be a task in the same project.');
+    }
+
+    const { rows: existing } = await tx.query(
+      'SELECT 1 FROM task_dependencies WHERE task_id = $1 AND blocker_task_id = $2',
+      [taskId, blockerId],
+    );
+    if (existing.length > 0) return false;
+
+    // Adding "blocker blocks task" makes a loop exactly when task is already (indirectly) blocking blocker.
+    const { rows: cycle } = await tx.query(
+      `WITH RECURSIVE chain(id) AS (
+         SELECT blocker_task_id FROM task_dependencies WHERE task_id = $2
+         UNION
+         SELECT d.blocker_task_id FROM task_dependencies d JOIN chain c ON d.task_id = c.id
+       )
+       SELECT EXISTS (SELECT 1 FROM chain WHERE id = $1) AS creates_cycle`,
+      [taskId, blockerId],
+    );
+    if (cycle[0].creates_cycle) {
+      throw new AppError(
+        409,
+        ERROR_CODES.DEPENDENCY_CYCLE,
+        `Can't make ${refOf(blocker)} block ${refOf(row)}: ${refOf(row)} already blocks ${refOf(blocker)}, directly or through other tasks.`,
+      );
+    }
+
+    await tx.query(
+      'INSERT INTO task_dependencies (task_id, blocker_task_id, project_id, created_by) VALUES ($1, $2, $3, $4)',
+      [taskId, blockerId, row.project_id, actor.id],
+    );
+    await recordEvent(tx, {
+      taskId,
+      actorId: actor.id,
+      type: 'blocker_added',
+      newValue: taskSnapshot({ id: blocker.id, ref: refOf(blocker), title: blocker.title }),
+    });
+    return true;
+  });
+  return { task: await getTask(actor, taskId), changed };
+}
+
+export async function removeBlocker(actor, taskId, blockerId) {
+  const changed = await withTransaction(async (tx) => {
+    const row = await lockForDependencyChange(tx, actor, taskId);
+    const { rows } = await tx.query(
+      `DELETE FROM task_dependencies d USING tasks b JOIN projects p ON p.id = b.project_id
+       WHERE d.task_id = $1 AND d.blocker_task_id = $2 AND b.id = d.blocker_task_id
+       RETURNING b.id, b.number, b.title, p.key`,
+      [row.id, blockerId],
+    );
+    if (rows.length === 0) return false;
+    const b = rows[0];
+    await recordEvent(tx, {
+      taskId,
+      actorId: actor.id,
+      type: 'blocker_removed',
+      oldValue: taskSnapshot({ id: b.id, ref: `${b.key}-${b.number}`, title: b.title }),
+    });
+    return true;
+  });
+  return { task: await getTask(actor, taskId), changed };
 }

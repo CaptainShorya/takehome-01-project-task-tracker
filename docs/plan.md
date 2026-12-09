@@ -68,3 +68,21 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 **Not in this session on purpose:** status changes, blockers and assigning (session 3), search and filters (4), overdue flags and dashboard (5).
 
 **Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
+
+### Session 3: lifecycle, blockers, assignment (2026-12-09)
+
+**Planned:** state machine, transitions with the Done guard, blockers with cycle check, assign/unassign, three UI pieces.
+
+**Done:**
+- State machine in `shared/`, all 25 status pairs unit-tested; exactly 8 legal moves.
+- `POST /tasks/:id/transitions` with row lock; Done refused while a blocker is unfinished (names the blockers).
+- `allowedTransitions` on every task; the UI shows legal moves, and a disabled Done with its reason.
+- Blockers: same project only, no self, no loops of any length (recursive SQL, project lock).
+- Assign/unassign (members only), each recorded in history.
+- Task page: StatusActions, AssigneePicker, BlockerPicker. 99 automated tests pass.
+
+**Still to do:** manual check on the live site after deploy.
+
+**Not in this session on purpose:** search, filters and bulk actions (4), dashboard and overdue alerts (5).
+
+**Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->

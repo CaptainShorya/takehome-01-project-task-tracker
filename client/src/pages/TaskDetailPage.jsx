@@ -5,6 +5,9 @@ import { useMe } from '../api/auth.js';
 import { useAddComment, useDeleteTask, useTask, useTimeline } from '../api/tasks.js';
 import { PriorityBadge, StatusBadge } from '../components/badges.jsx';
 import { ConfirmModal, ErrorAlert } from '../components/forms.jsx';
+import AssigneePicker from '../components/AssigneePicker.jsx';
+import BlockerPicker from '../components/BlockerPicker.jsx';
+import StatusActions from '../components/StatusActions.jsx';
 import TaskFormModal from '../components/TaskFormModal.jsx';
 import Timeline from '../components/Timeline.jsx';
 
@@ -63,10 +66,14 @@ export default function TaskDetailPage() {
       <Paper withBorder p="md">
         <Text style={{ whiteSpace: 'pre-wrap' }}>{task.description || <Text span c="dimmed">No description.</Text>}</Text>
       </Paper>
+      <StatusActions task={task} />
       <Group gap="xl">
         <Text size="sm">Due: {task.dueDate ?? 'not set'}</Text>
-        <Text size="sm">Assignees: {task.assignees.map((a) => a.name).join(', ') || 'none'}</Text>
         <Text size="sm">Created: {new Date(task.createdAt).toLocaleDateString()}</Text>
+      </Group>
+      <Group align="flex-start" grow>
+        <AssigneePicker task={task} disabled={readOnly} />
+        <BlockerPicker task={task} disabled={readOnly} />
       </Group>
 
       <Title order={3}>History</Title>
