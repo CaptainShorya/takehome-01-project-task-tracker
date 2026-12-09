@@ -16,7 +16,7 @@ export default function BulkResults({ result, onClose }) {
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Task</Table.Th>
-              <Table.Th>Result</Table.Th>
+              <Table.Th style={{ minWidth: 120 }}>Result</Table.Th>
               <Table.Th>Details</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -25,7 +25,7 @@ export default function BulkResults({ result, onClose }) {
               <Table.Tr key={r.taskId}>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>{r.ref ?? 'Unknown task'}</Table.Td>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>
-                  <Badge color={COLORS[r.outcome]} variant="light">
+                  <Badge color={COLORS[r.outcome]} variant="light" style={{ overflow: 'visible', maxWidth: 'none' }}>
                     {r.outcome}
                   </Badge>
                 </Table.Td>
