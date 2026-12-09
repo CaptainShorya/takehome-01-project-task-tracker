@@ -54,8 +54,17 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 
 ### Session 2: projects, membership, tasks (2026-12-09)
 
-**Done:** visibility policy (`server/src/policies/access.js`), projects (create, edit, archive/restore), membership (add, remove with unassign), tasks (create, edit, soft delete, paged list), history (`recordEvent`) and comments, 31 new tests (54 in total, all passing). Client: Projects, Project detail and Task detail pages.
+**Planned:** visibility rule, projects, membership, tasks (create, edit, delete), history and comments, three pages.
 
-**Not yet checked by hand in the browser:** the three new pages build, but I haven't clicked through them yet. Do that first thing next time (manager and member), then redeploy by pushing.
+**Done (all of it):**
+- One shared visibility rule: managers see everything, members only their projects.
+- Projects: create, edit, archive and restore (archived is read-only).
+- Membership: add and remove. Removing someone unassigns their tasks and logs it.
+- Tasks: create (`KEY-n` references), edit, manager-only delete (hides the task, keeps history), paged list.
+- History: every change writes a timeline entry in the same transaction. Comments are part of it.
+- Pages: Projects, Project detail, Task detail. Deployed to the live site.
+- 54 automated tests pass (31 new). I also checked the pages by hand as manager and member.
 
-**Estimate vs actual:** <!-- fill in -->
+**Not in this session on purpose:** status changes, blockers and assigning (session 3), search and filters (4), overdue flags and dashboard (5).
+
+**Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->

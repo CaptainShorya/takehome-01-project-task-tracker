@@ -35,3 +35,16 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Chose:** Rules are also set in the database itself: task history can't be updated or deleted (triggers, including `TRUNCATE`), a task can only be assigned to a project member, a blocker must be in the same project, and the status fields must match each other (CHECK rules).
 - **Rejected:** Checking these rules only in the API code.
 - **Why:** App code can have bugs or be bypassed by a future endpoint. A database rule can't be skipped. Schema tests try to break each rule and check that it is refused. The API still validates first, so users get friendly error messages.
+
+## Decision 6: "Not found" instead of "forbidden" for things you can't see
+
+- **Chose:** If a member asks for a project or task they aren't allowed to see, the API answers 404 "not found", the same as for something that doesn't exist.
+- **Rejected:** Answering 403 "forbidden".
+- **Why:** A 403 tells the person the thing exists. With 404 a member can't even confirm that a project or task exists. One shared function (`server/src/policies/access.js`) decides visibility, and every project and task query uses it, so a new endpoint can't forget it. Tests T-005 and T-006 check it, and they fail when I break the rule on purpose.
+
+## Decision 7: History is written by the app, in the same transaction as the change
+
+- **Chose:** Every change calls one function, `recordEvent`, inside the same database transaction as the change itself. The change and its history entry are saved together or not at all.
+- **Rejected:** Database triggers on the `tasks` table that write history automatically.
+- **Why:** In app code I know who made the change and can write a readable entry ("changed the title from A to B"). Triggers would also catch changes made by hand in SQL, but they are harder to explain and test. To keep the history trustworthy anyway, the history table itself can't be edited or deleted (Decision 5).
+

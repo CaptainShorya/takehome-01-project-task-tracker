@@ -897,3 +897,23 @@ The npm workspaces (`shared`, `server`, `client`), the full schema as a SQL migr
 > Done all these steps for me and ask me for password
 
 I didn't know my local `postgres` password. Instead of resetting it and pasting a password into the chat, the AI proposed (and I chose) creating a dedicated `tasktracker` database login with a generated password written straight into the git-ignored `server/.env`. It ran a script as Administrator (one UAC prompt) that relaxed localhost authentication for about 10 seconds, created the login and databases, and restored the original `pg_hba.conf`. It then checked that a password-less login was refused again.
+
+## Session 2: projects, membership, tasks (2026-12-09)
+
+Tool: Claude Code.
+
+### Prompt 7
+
+> Yes, start building (after asking for a brief of the tasks first)
+
+### What I got
+
+The visibility rule (one shared function), the projects and membership API, tasks with `KEY-n` references, the history timeline and comments, three new pages (Projects, Project detail, Task detail), and 31 new tests (54 in total). Before writing code it re-read the spec sections for this session and the existing schema, so the new code used the tables and error codes already in place.
+
+### What went wrong, and what we did
+
+1. **A test the AI wrote asserted the wrong thing.** It expected a new project to have 2 members, but the response is built before the extra member is added, so it has 1. The code was right and the test was wrong. I only accepted the fix after reading why.
+2. **All the new tests passed first time, which I didn't trust.** So the AI broke the visibility rule on purpose: exactly the 3 visibility tests failed. Then it restored the rule. **Lesson:** a test that has never failed proves little.
+3. **I couldn't find the Delete button.** The code was fine, but I was looking at the project page. Delete lives on the task page, reached by clicking a task title. This is a small usability gap: someone new could miss it.
+4. **Browser testing was skipped by the AI to save my usage limit.** I did the manual checks myself from a checklist, and everything passed.
+
