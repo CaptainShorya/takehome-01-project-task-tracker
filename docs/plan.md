@@ -81,7 +81,7 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 - Assign/unassign (members only), each recorded in history.
 - Task page: StatusActions, AssigneePicker, BlockerPicker. 99 automated tests pass.
 
-**Still to do:** manual check on the live site after deploy.
+**Checked by hand:** after deploying, I went through the task page on the live site (status moves, Done guard, loop refused, reopen, assign/unassign, member view, archived project). Everything worked as required.
 
 **Not in this session on purpose:** search, filters and bulk actions (4), dashboard and overdue alerts (5).
 

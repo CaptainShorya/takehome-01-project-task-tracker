@@ -934,4 +934,4 @@ The state machine in `shared/` (with a unit test for every status pair), `POST /
 
 1. **Nothing failed on the first run, which again I did not take as proof.** The tests include the hard cases: two people moving the same task at once (one wins, one is refused), and a three-task loop.
 2. **The pickers have limits.** The blocker picker offers the first 100 tasks of the project, so a project with more would need a search call. Fine for now, noted for later.
-3. **I have not checked the UI by hand yet.** The AI only built the client. The manual checklist is the next step.
+3. **The AI only built the client and did not open it.** I ran the AI's manual checklist on the live site myself, and every step worked as required. No fixes were needed after deploy.
