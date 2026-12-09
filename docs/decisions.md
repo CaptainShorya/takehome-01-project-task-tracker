@@ -73,7 +73,7 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Chose:** The bulk endpoint loops over the tasks and calls the same service function the single-task endpoint calls (move, assign, unassign, edit due date), each in its own transaction. The reply lists `updated`, `unchanged` or `rejected` (with the reason) per task, with HTTP 200. For "move to Done" it first orders the tasks so a blocker is handled before the task it blocks.
 - **Rejected:** One big transaction for the whole batch, or a second copy of the rules for bulk.
 - **Why:** One big transaction would let one bad task cancel the others, and a second copy of the rules would drift from the real ones. Reusing the same functions means bulk can't do anything a single edit can't, and it writes the same history. Without the ordering, ticking "A" and its blocker "B" gave a different result depending on the order they were ticked.
-- **Also decided:** Tasks the user can't see come back as `rejected: NOT_FOUND` with no task reference, so bulk can't be used to peek. In the UI, managers can bulk-assign anyone, but members can only bulk-assign themselves, because the user list is manager-only. The selection is per page and clears when the page or filters change.
+- **Also decided:** Tasks the user can't see come back as `rejected: NOT_FOUND` with no task reference, so bulk can't be used to peek. In the UI, managers can bulk-assign anyone. (Session 6 later lifted the limit that members could only assign themselves: see Decision 17.) The selection is per page and clears when the page or filters change.
 
 ## Decision 12: The dashboard counts in SQL with dates from the clock, and every number is a link
 
@@ -105,3 +105,9 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Chose:** The "Waiting on" picker asks the normal task list for up to 20 matches of what you typed (`q=`), limited to the task's project.
 - **Rejected:** Raising the limit, or loading all the project's tasks in the browser.
 - **Why:** The brief says the browser must not hold whole task lists. The old picker only offered the first 100 tasks, so in a bigger project some tasks could not be chosen. This was a known gap from Session 3.
+
+## Decision 17: One "people I can see" endpoint feeds the Assignee filter and bulk assign
+
+- **Chose:** `GET /api/users/people` is open to any signed-in user. Managers get everyone. A member gets only themselves and people who share a project with them, and only `id` and `name` (no emails). The Assignee filter and the bulk bar both use it.
+- **Rejected:** Opening the manager-only `/api/users` to members, and letting members type an id.
+- **Why:** `/api/users` returns emails and every account, which members should not see. The new list shows only what a colleague would already see on a shared project. If a member picks someone who is not on a task's project, the server still rejects that task with `NOT_A_PROJECT_MEMBER`, because the real rule is checked on the server, not by the list.

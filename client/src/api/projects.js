@@ -15,6 +15,11 @@ export function useProject(projectId) {
   return useQuery({ queryKey: ['projects', 'detail', projectId], queryFn: () => api(`/projects/${projectId}`) });
 }
 
+/** People the viewer may pick as an assignee: everyone for managers, project colleagues for members. */
+export function usePeople() {
+  return useQuery({ queryKey: ['people'], queryFn: () => api('/users/people').then((r) => r.items), staleTime: 60_000 });
+}
+
 /** All users, for the owner and member pickers. Managers only, so it is switched off for members. */
 export function useUsers(enabled) {
   return useQuery({ queryKey: ['users'], queryFn: () => api('/users').then((r) => r.items), enabled });

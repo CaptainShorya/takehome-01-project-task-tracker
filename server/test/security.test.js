@@ -244,3 +244,29 @@ describe('injection and error leakage', () => {
     expect(res.body.error?.code ?? res.body.code).toBeTruthy();
   });
 });
+
+describe('the people list (assignee filter and bulk assign)', () => {
+  test('a member sees only project colleagues, by id and name; a manager sees everyone; signed-out gets 401', async () => {
+    const c = await setup();
+    const mine = (await c.mem.get('/api/users/people').expect(200)).body.items;
+    const ids = mine.map((p) => p.id);
+    expect(ids).toContain(c.member.id);
+    expect(ids).toContain(c.manager.id); // the manager is on the project too
+    expect(ids).not.toContain(c.outsider.id);
+    expect(Object.keys(mine[0]).sort()).toEqual(['id', 'name']); // no emails
+    const outsiderSees = (await c.out.get('/api/users/people').expect(200)).body.items.map((p) => p.id);
+    expect(outsiderSees).toEqual([c.outsider.id]);
+    const all = (await c.m.get('/api/users/people').expect(200)).body.items.map((p) => p.id);
+    expect(all).toEqual(expect.arrayContaining([c.member.id, c.outsider.id]));
+    expect((await request(app).get('/api/users/people')).status).toBe(401);
+  });
+
+  test('a member can bulk-assign a colleague, but not someone outside the project', async () => {
+    const c = await setup();
+    const colleague = await createUser({ name: 'Colleague' });
+    await addMember(c.project.id, colleague.id);
+    const act = (userId) => c.mem.post('/api/tasks/bulk').send({ taskIds: [c.other.id], action: { type: 'assign', userId } }).expect(200);
+    expect(JSON.stringify((await act(colleague.id)).body)).toContain('updated');
+    expect(JSON.stringify((await act(c.outsider.id)).body)).toContain('NOT_A_PROJECT_MEMBER');
+  });
+});

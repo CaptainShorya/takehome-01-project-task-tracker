@@ -32,6 +32,7 @@ The browser and server talk over HTTPS with JSON. Sign-in sets an httpOnly cooki
 ## How access is protected (checked in Session 6)
 
 - **Visibility lives in one place** (`server/src/policies/access.js`). Every project and task query is built from it, so a member only ever sees projects they belong to. Something they can't see answers 404, the same as something that doesn't exist, so the answer never confirms it is there.
+- **The people list** (`GET /api/users/people`, for the Assignee filter and bulk assign) gives managers everyone, and gives members only themselves and project colleagues, with names but no emails.
 - **Manager-only routes** (create, edit, archive and restore projects, change members, delete tasks, list users) check the role before doing anything and answer 403 to members.
 - **Cross-site requests:** the session cookie is HttpOnly and SameSite=Lax, a write from another website's origin is refused (403), and a write must be sent as JSON (415 otherwise).
 - **Data safety:** all SQL uses parameters, sort and filter values come from fixed lists, search wildcards are escaped, CSV cells that start with `=`, `+`, `-` or `@` are neutralised. Errors never include a stack trace.

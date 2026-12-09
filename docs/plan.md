@@ -136,7 +136,9 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 - Went through every page for loading, error and empty states (they were already there from earlier sessions: spinners, red error boxes with the server's message, and "no results" messages), so nothing needed changing.
 - `SUBMISSION.md` filled in. `README.md` (the assignment brief) now points to `SUBMISSION.md` and `RUNNING.md`. `architecture.md` has a new section on how access is protected; `schema.md` was read against the migration and is still accurate; decisions 15 and 16 added.
 
-**Cut / left for later (honest list):** the Assignee dropdown still offers only Me and Unassigned. Members can bulk-assign only themselves. No Playwright browser test and no GitHub Actions run (first two items on the spec's cut list, cut from the start). The login rate limit stays in memory.
+**Added at the end of the session:** the two gaps listed in the first draft are closed. `GET /api/users/people` feeds the Assignee filter (now lists people) and the bulk bar (members can assign colleagues). 2 more tests (151 in total). Decision 17.
+
+**Cut / left for later (honest list):** No Playwright browser test and no GitHub Actions run (first two items on the spec's cut list, cut from the start). The login rate limit stays in memory.
 
 **Not checked by me in a browser:** the blocker picker change. It is in the manual checklist.
 

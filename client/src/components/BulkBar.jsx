@@ -2,7 +2,7 @@ import { Button, Group, Paper, Select, Text, TextInput } from '@mantine/core';
 import { STATUSES, STATUS_LABELS } from '@tt/shared';
 import { useState } from 'react';
 import { useMe } from '../api/auth.js';
-import { useUsers } from '../api/projects.js';
+import { usePeople } from '../api/projects.js';
 import { useBulk } from '../api/tasks.js';
 import { ErrorAlert } from './forms.jsx';
 
@@ -16,18 +16,18 @@ const ACTIONS = [
 
 /**
  * Appears when tasks are ticked. Applies one action to all of them and hands the per-task
- * outcome to onResult. Managers can pick anyone as the assignee; members can pick themselves.
+ * outcome to onResult. The assignee list comes from /users/people: everyone for managers, project colleagues for members.
  */
 export default function BulkBar({ taskIds, onResult }) {
   const { data: me } = useMe();
-  const users = useUsers(me.role === 'manager');
+  const users = usePeople();
   const bulk = useBulk();
   const [type, setType] = useState('transition');
   const [status, setStatus] = useState(null);
   const [userId, setUserId] = useState(null);
   const [date, setDate] = useState('');
 
-  const people = me.role === 'manager' ? (users.data ?? []).map((u) => ({ value: u.id, label: u.name })) : [{ value: me.id, label: `${me.name} (me)` }];
+  const people = (users.data ?? []).map((u) => ({ value: u.id, label: u.id === me.id ? `${u.name} (me)` : u.name }));
   const ready = (type === 'transition' && status) || ((type === 'assign' || type === 'unassign') && userId) || (type === 'setDueDate' && date) || type === 'clearDueDate';
 
   function apply() {

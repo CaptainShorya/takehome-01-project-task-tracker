@@ -982,8 +982,20 @@ Tool: Claude Code.
 
 The AI read its saved notes, the spec's security and testing sections and the route list, then wrote one security test file (15 tests, 149 in total), replaced the blocker picker's "first 100 tasks" list with a server search, filled in `SUBMISSION.md`, added the pointer in `README.md`, and updated the docs.
 
-### What went wrong, and what we did
+### What went wrong with prompt 11, and what we did
 
 1. **The new tests passed first time, which proves little by itself.** One assertion (`dash.body.tiles ?? ... ?? dash.body` is truthy) could never fail, so it was removed. The other checks compare status codes and then re-read the database, so they would fail if a route stopped checking access.
 2. **The first draft of the submission notes said two service files were "long".** One of them (`listing.js`) is 146 lines. The text was corrected to name only `tasks.js` (about 400 lines).
 3. **The AI did not open the pages.** The manual checklist is the check, as in earlier sessions.
+
+### Prompt 12
+
+> What is still partial, fix this then tell me
+
+### What I got
+
+A new `GET /api/users/people` endpoint, the Assignee filter now lists people, and members can bulk-assign colleagues. 2 more tests (151 in total).
+
+### What went wrong, and what we did
+
+- **The first version of the people query left out a member who is on no project** (the test caught it: an empty list). It now always includes the person asking.

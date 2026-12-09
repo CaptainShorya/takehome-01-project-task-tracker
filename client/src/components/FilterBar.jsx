@@ -2,7 +2,7 @@ import { Badge, Button, Checkbox, Group, MultiSelect, Select, TextInput } from '
 import { useDebouncedValue } from '@mantine/hooks';
 import { PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS } from '@tt/shared';
 import { useEffect, useState } from 'react';
-import { useProjects } from '../api/projects.js';
+import { usePeople, useProjects } from '../api/projects.js';
 
 const SORTS = [
   { value: 'updatedAt', label: 'Last updated' },
@@ -30,6 +30,7 @@ const list = (value) => (value ? value.split(',') : []);
  */
 export default function FilterBar({ params, onChange, showAssignee, exportHref }) {
   const projects = useProjects(false);
+  const people = usePeople();
 
   // Typing is applied to the URL after a short pause, so each keystroke is not a request.
   const [text, setText] = useState(params.get('q') ?? '');
@@ -80,12 +81,14 @@ export default function FilterBar({ params, onChange, showAssignee, exportHref }
           data={[
             { value: 'me', label: 'Me' },
             { value: 'none', label: 'Unassigned' },
+            ...(people.data ?? []).map((u) => ({ value: u.id, label: u.name })),
           ]}
+          searchable
           placeholder="Anyone"
           value={params.get('assignee')}
           onChange={(v) => onChange({ assignee: v ?? '' })}
           clearable
-          w={140}
+          w={180}
         />
       )}
       <Select label="Sort by" data={SORTS} value={sort} allowDeselect={false} onChange={(v) => onChange({ sort: v === 'updatedAt' ? '' : v, order: '' })} w={150} />
