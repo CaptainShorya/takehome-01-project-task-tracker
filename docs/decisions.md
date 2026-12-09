@@ -74,3 +74,21 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Rejected:** One big transaction for the whole batch, or a second copy of the rules for bulk.
 - **Why:** One big transaction would let one bad task cancel the others, and a second copy of the rules would drift from the real ones. Reusing the same functions means bulk can't do anything a single edit can't, and it writes the same history. Without the ordering, ticking "A" and its blocker "B" gave a different result depending on the order they were ticked.
 - **Also decided:** Tasks the user can't see come back as `rejected: NOT_FOUND` with no task reference, so bulk can't be used to peek. In the UI, managers can bulk-assign anyone, but members can only bulk-assign themselves, because the user list is manager-only. The selection is per page and clears when the page or filters change.
+
+## Decision 12: The dashboard counts in SQL with dates from the clock, and every number is a link
+
+- **Chose:** `server/src/services/dashboard.js` runs five small queries over the projects the viewer can see (not archived, tasks not deleted). "Today", this week's Monday and Sunday, and the first of the 8 chart weeks come from `server/src/clock.js` in `APP_TIMEZONE` and are passed to SQL as values. "Completed this week" means the task is Done *now* and its `completed_at` is since Monday 00:00 local time. Each tile, status row, person and chart bar links to the Tasks page with filters in the URL. For that the list gained `dueFrom`, `dueTo`, `completedFrom` and `completedTo`. Everyone in a visible project appears in "Who has what", even with 0 open tasks, plus an Unassigned row.
+- **Rejected:** Counting completions from "moved to Done" history events (it would also count reopened tasks), and computing the numbers in JavaScript after loading the tasks.
+- **Why:** A reopened task should stop counting as completed. Passing dates in makes the tests deterministic, and the tests pin the clock to a fixed Wednesday, with a Sunday/Monday boundary test. Because the list and the dashboard use the same date rules, the number you click equals the number of rows you land on (a test checks this for all four tiles and for every chart bar). A task with two assignees counts once for each person, and the page says so.
+
+## Decision 13: Alerts use a counter, and only assignees can dismiss
+
+- **Chose:** `tasks.due_date_revision` goes up by one whenever the due date really changes (single edit and bulk edit both go through the same code). Dismissing stores the revision at that moment, per person. An alert is active when the task is overdue and the stored revision is not the current one. Dismissing is allowed only for people assigned to the task (403 `NOT_ASSIGNED` otherwise), and only if the task is overdue (409 `NOT_OVERDUE`). The badge count and the list use one WHERE clause.
+- **Rejected:** Storing the dismissed date and comparing dates.
+- **Why:** Moving a date from D1 to D2 and back to D1 is two changes, so the alert must come back both times, which a date comparison would miss. A test does exactly that. Saving the same date again is not a change, so the alert stays hidden.
+
+## Decision 14: The seed runs on every deploy, so it creates the demo projects only once
+
+- **Chose:** Users are updated in place each time. The projects, tasks and history are created only if the project `ATLAS` does not exist. Dates are relative to the day the seed first runs (some overdue, some due this week, completions over 8 weeks), and a fixed random seed makes the data the same every time. History is inserted with past timestamps, in time order, in one transaction.
+- **Rejected:** Wiping and re-creating demo data on every deploy, and fixed calendar dates.
+- **Why:** Render runs the seed at every start, and wiping would delete whatever the reviewer had just changed. Relative dates keep the story ("some overdue, some due this week") true on the day it is first deployed. The demo member (Priya) is guaranteed overdue tasks, so the alert badge is not empty. Consequence: the overdue count grows as the days pass, unless the demo database is reset.

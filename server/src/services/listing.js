@@ -1,6 +1,7 @@
 // Finding tasks: search, filters, sorting and paging, all done in SQL. One function builds the WHERE
 // clause, and the list, its total count and the CSV export all use it, so they can never disagree.
 import { STATUS_LABELS, PRIORITY_LABELS } from '@tt/shared';
+import { config } from '../config.js';
 import { today } from '../clock.js';
 import { pool } from '../db/pool.js';
 import { projectVisibility } from '../policies/access.js';
@@ -39,6 +40,16 @@ export function buildWhere(user, filters) {
     conditions.push(`EXISTS (SELECT 1 FROM task_assignees fa WHERE fa.task_id = t.id AND fa.user_id = ${add(who)})`);
   }
   if (filters.overdue) conditions.push(`(t.due_date < ${add(today())}::date AND t.status <> 'done')`);
+  if (filters.dueFrom) conditions.push(`t.due_date >= ${add(filters.dueFrom)}::date`);
+  if (filters.dueTo) conditions.push(`t.due_date <= ${add(filters.dueTo)}::date`);
+  if (filters.completedFrom) {
+    // Midnight of that date in the company's timezone, same rule the dashboard uses.
+    conditions.push(`t.completed_at >= (${add(filters.completedFrom)}::date::timestamp AT TIME ZONE ${add(config.appTimezone)})`);
+  }
+  if (filters.completedTo) {
+    // Up to the end of that date, i.e. before midnight at the start of the next one.
+    conditions.push(`t.completed_at < ((${add(filters.completedTo)}::date + 1)::timestamp AT TIME ZONE ${add(config.appTimezone)})`);
+  }
 
   return { where: conditions.join(' AND '), params };
 }

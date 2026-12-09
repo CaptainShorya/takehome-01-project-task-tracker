@@ -2,8 +2,8 @@
 
 ## The moving pieces and how they talk
 
-1. **Browser app (React).** Pages for sign-in, projects, project detail, task detail, and the task list (also used for My tasks). It uses Mantine for components and TanStack Query to fetch and cache data. It only talks to the server's JSON API.
-2. **Server (Node.js + Express).** One program that does two jobs: it answers `/api/...` requests, and it serves the built React files. Inside it: routes (read the request), services (the real work and SQL: tasks, listing and search, bulk actions, CSV), a policy file (who can see what), a small clock (today's date in the company timezone), and a history writer.
+1. **Browser app (React).** Pages for sign-in, the dashboard, alerts, projects, project detail, task detail, and the task list (also used for My tasks). It uses Mantine for components and TanStack Query to fetch and cache data. It only talks to the server's JSON API.
+2. **Server (Node.js + Express).** One program that does two jobs: it answers `/api/...` requests, and it serves the built React files. Inside it: routes (read the request), services (the real work and SQL: tasks, listing and search, bulk actions, CSV, dashboard, alerts), a policy file (who can see what), a small clock (today's date and this week's Monday and Sunday in the company timezone), and a history writer.
 3. **Database (PostgreSQL).** Stores everything. The server talks to it with hand-written SQL through the `pg` library.
 4. **Shared code (`shared/`).** Used by both sides: status and priority lists, error codes, validation schemas (including the list filters and the bulk request), and the status state machine. The server uses the state machine to enforce moves, and the browser only shows what the server says is allowed.
 
@@ -44,4 +44,10 @@ The browser and server talk over HTTPS with JSON. Sign-in sets an httpOnly cooki
 2. The page calls `GET /api/tasks?...`. The route validates every value (unknown sort field or status is a 400) and the listing service builds one WHERE clause from the filters plus the visibility rule. The same clause gives the total count, the one page of rows, and the CSV export, so they always agree. The browser only ever receives one page.
 3. Ticking tasks shows the bulk bar. Applying an action calls `POST /api/tasks/bulk`. The bulk service calls the normal single-task function once per task, each in its own transaction, and returns updated / unchanged / rejected for each, so one failure never undoes the rest.
 
-**Not built yet** (planned for later sessions): dashboard and overdue alerts (Session 5).
+## Another path: the dashboard and overdue alerts
+
+1. The Dashboard page calls `GET /api/dashboard`. The service asks the **clock** for today and this week's Monday and Sunday (in `APP_TIMEZONE`) and passes them to SQL as plain values, never SQL `now()`. That is why the tests can pin the clock to a fixed moment.
+2. All five queries (headline numbers, counts by status, completions per week, workload per person, unassigned) start from the same "projects this user can see, not archived" list, so a member only ever sees numbers about their own projects. Empty weeks, empty statuses and people with nothing open are filled in with zeros.
+3. Every number links to the Tasks page with filters in the URL (status, overdue, due-date range, completed-since, one person). The list uses the same date rules, so the number on the dashboard and the count on the list match. A test checks this.
+4. Alerts: `GET /api/alerts` lists visible tasks that are overdue and not dismissed *for their current due date*. The nav badge calls the cheap `GET /api/alerts/count`, which uses the same WHERE clause, so the badge always equals the list. It refreshes on every page change, after any change you make, and every 60 seconds. Dismissing (`POST /api/alerts/:id/dismiss`) is only for people assigned to the task, and it records the task's `due_date_revision`. Any later due-date change (single or bulk) raises that number, so the alert returns.
+5. The seed script (run on every deploy) creates 8 demo projects with 120 tasks and about 540 history events, with completion dates spread over 8 weeks, only if the first demo project does not exist yet.

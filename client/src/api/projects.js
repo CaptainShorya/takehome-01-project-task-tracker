@@ -26,7 +26,7 @@ export function useApiMutation(fn) {
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
-      for (const key of ['projects', 'tasks', 'task', 'timeline']) queryClient.invalidateQueries({ queryKey: [key] });
+      for (const key of ['projects', 'tasks', 'task', 'timeline', 'dashboard', 'alerts']) queryClient.invalidateQueries({ queryKey: [key] });
     },
   });
 }

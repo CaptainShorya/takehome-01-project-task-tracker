@@ -953,3 +953,18 @@ A single query builder for search, filters, sorting and paging; the bulk endpoin
 1. **Two of my new tests failed on the first run, and it was the test data, not the app.** The test helper set a task to Done without a finished-time, and the database refused it (the rule from Decision 5: Done needs a `completed_at`). The first fix set the two columns in two separate statements, which failed the same way, because the database checks the whole row at each statement. The second fix sets both in one statement. It is a good sign that the database rule caught a wrong test setup.
 2. **The overdue tests use dates far in the past and future** (2000 and 2999), so they don't depend on today's date. A fixed clock for tests arrives with the dashboard in session 5.
 3. **The AI did not open the pages.** It only built the client. The manual checklist is the check, as in earlier sessions.
+
+### Prompt 10
+
+> Start Session 5, provide me manual checklist to look finally, do not automatically test it until I told you to do so, I need to save token for doing further implementation on the project
+
+### What I got
+
+The clock additions, the dashboard and alerts services and routes, the new list filters, the Dashboard and Alerts pages with the nav badge, a rich seed script, and 19 new tests (134 in total). The AI read the saved notes and only the spec sections for this session, did not open a browser, and ended with a manual checklist.
+
+### What went wrong, and what we did
+
+1. **One new test failed on the first run, and the test was wrong, not the app.** The expected list of chart counts had two weeks in the wrong order. The app's output was correct, so the expectation was fixed. (The week-by-week array is easy to misread because the oldest week comes first.)
+2. **A new router could have changed an existing answer.** The first version of the dashboard routes asked for sign-in for every path that reached it, so an unknown `/api/...` URL would have given 401 instead of 404. The check was moved onto each route.
+3. **The seed was first wrong about blockers in the archived project** (it would have made finished tasks wait on unfinished ones, and blocker events could be dated before the task was created). The archived project now has none, and a blocker is dated after both tasks exist.
+4. **The seed was tried only on the test database,** twice, to check that the second run changes nothing. It has not been run on the live database yet: that happens when you push, because Render runs it on start.

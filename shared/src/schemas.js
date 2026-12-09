@@ -100,6 +100,10 @@ export const listQuerySchema = z
     priority: csvList(z.enum(PRIORITIES)),
     assignee: z.union([z.literal('me'), z.literal('none'), uuid]).optional(),
     overdue: flag,
+    dueFrom: dateOnly.optional(), // due on or after this date (dashboard drill-down)
+    dueTo: dateOnly.optional(), // due on or before this date
+    completedFrom: dateOnly.optional(), // completed on or after this local date
+    completedTo: dateOnly.optional(), // completed on or before this local date
     includeArchived: flag,
     sort: z.enum(SORT_FIELDS, { error: `Sort by one of: ${SORT_FIELDS.join(', ')}` }).default('updatedAt'),
     order: z.enum(['asc', 'desc']).optional(),

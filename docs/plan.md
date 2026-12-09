@@ -106,3 +106,20 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 **Checked by hand on the live site:** all 26 checklist steps pass (steps 1-16 by me, 17-26 run through the browser). Two cosmetic problems turned up and were fixed afterwards: the "REJECTED" badge was cut off in the bulk results dialog, and the Project filter looked empty when the URL had an empty `projectId=`.
 
 **Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
+
+### Session 5: dashboard, alerts, real seed (2026-12-09)
+
+**Planned:** clock module, dashboard (tiles, status counts, workload, 8-week chart) with links into the task list, overdue alerts with nav badge and dismiss, and a rich seed.
+
+**Done:**
+- `clock.js` now also gives this week's Monday and Sunday; every date calculation takes "now" as an argument so tests can pin it.
+- `GET /api/dashboard`, `GET /api/alerts`, `GET /api/alerts/count`, `POST /api/alerts/:taskId/dismiss`.
+- The task list got `dueFrom`, `dueTo`, `completedFrom`, `completedTo` so every dashboard number and chart bar can link to its exact tasks. The Tasks page shows a note for these date filters and "Clear filters" removes them.
+- Pages: Dashboard (4 tiles, status table, 8-week bar chart drawn with plain HTML, "Who has what" table) and Alerts (with Dismiss). A red badge on the Alerts nav item.
+- Seed: 8 projects (one archived), 120 tasks across all statuses, blocker chains, tasks with two people, comments, due-date changes, and completions spread over 8 weeks. 134 automated tests pass (19 new, for T-070 to T-072 and T-090 to T-093 plus extras).
+
+**Not checked by me in a browser:** I only ran the automated tests, built the client, and ran the seed against the test database. The manual checklist on the live site is the check.
+
+**Left for later:** the Assignee filter dropdown still offers only Me and Unassigned (the dashboard links can choose any person). The chart is plain HTML, not a chart library, to avoid a new dependency.
+
+**Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->

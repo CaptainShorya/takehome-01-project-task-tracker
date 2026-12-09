@@ -14,7 +14,7 @@ PostgreSQL. The real definitions are in `server/src/db/migrations/001_initial_sc
 | `task_assignees` | task_id, user_id, project_id, assigned_at, assigned_by | Key is (task_id, user_id). |
 | `task_dependencies` | task_id, blocker_task_id, project_id, created_at, created_by | A row means "task is blocked by blocker_task". |
 | `task_events` | id (bigint, auto), task_id, actor_id, type (9 kinds), field, old_value (jsonb), new_value (jsonb), body, created_at | The history. Comments are events with a body. |
-| `alert_dismissals` | user_id, task_id, due_date_revision, dismissed_at | Created now, used in Session 5 (overdue alerts). |
+| `alert_dismissals` | user_id, task_id, due_date_revision, dismissed_at | One row per person and task they dismissed. The alert stays hidden only while the task's `due_date_revision` still equals the stored one. Written by the alerts service (Session 5). |
 
 ## Relationships
 
@@ -54,7 +54,7 @@ With about 200,000 tasks and a few million events:
 1. **The total count on every list page.** Counting all matching rows gets slow. A cached or estimated count would help.
 2. **Searching inside descriptions.** Search (built in Session 4) is a substring `ILIKE` on title and description. It is slow without the optional trigram index, and the index gets big.
 3. **Deep pages.** Page numbers use OFFSET, which gets slower the further you go. Fix: paging by "after this row".
-4. **Dashboard numbers** are counted on every request. Fix: a summary table refreshed every minute.
+4. **Dashboard numbers** (built in Session 5) are counted on every request, with five queries. Fix: a summary table refreshed every minute. The alert badge also counts on every refresh (every 60 seconds per open tab), which would be the first thing to cache.
 5. **CSV export** is capped at 10,000 rows (built in Session 4; the response says when it was cut). A larger export would need to run in the background.
 
 Visibility for members stays cheap because `project_members` is indexed by user.

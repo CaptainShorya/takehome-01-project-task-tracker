@@ -9,6 +9,7 @@ import { errorHandler, notFound } from './errors.js';
 import { csrfGuard } from './middleware/csrfGuard.js';
 import { requestLog } from './middleware/requestLog.js';
 import { createAuthRouter } from './routes/auth.js';
+import { dashboardRouter } from './routes/dashboard.js';
 import { healthRouter } from './routes/health.js';
 import { projectsRouter } from './routes/projects.js';
 import { tasksRouter } from './routes/tasks.js';
@@ -40,6 +41,7 @@ export function createApp() {
   api.use('/users', usersRouter);
   api.use('/projects', projectsRouter);
   api.use('/tasks', tasksRouter);
+  api.use(dashboardRouter); // /dashboard and /alerts
   api.use(() => {
     throw notFound('No such API endpoint.');
   });

@@ -1,7 +1,10 @@
 import { AppShell, Badge, Burger, Button, Group, NavLink, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useLogout, useMe } from '../api/auth.js';
+import { useAlertCount } from '../api/dashboard.js';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard' },
@@ -21,6 +24,12 @@ export default function AppLayout() {
   const logout = useLogout();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const alertCount = useAlertCount().data ?? 0;
+  const queryClient = useQueryClient();
+  // Moving to another page refreshes the badge (it also refreshes after changes and every 60 seconds).
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ['alerts', 'count'] });
+  }, [pathname, queryClient]);
   const [navOpen, { toggle: toggleNav, close: closeNav }] = useDisclosure(false);
 
   function signOut() {
@@ -61,6 +70,13 @@ export default function AppLayout() {
             to={item.to}
             label={item.label}
             active={isActive(pathname, item.to)}
+            rightSection={
+              item.to === '/alerts' && alertCount > 0 ? (
+                <Badge color="red" size="sm" circle aria-label={`${alertCount} active alerts`}>
+                  {alertCount}
+                </Badge>
+              ) : undefined
+            }
             onClick={closeNav}
           />
         ))}

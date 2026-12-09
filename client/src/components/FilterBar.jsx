@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, MultiSelect, Select, TextInput } from '@mantine/core';
+import { Badge, Button, Checkbox, Group, MultiSelect, Select, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS } from '@tt/shared';
 import { useEffect, useState } from 'react';
@@ -9,6 +9,17 @@ const SORTS = [
   { value: 'dueDate', label: 'Due date' },
   { value: 'priority', label: 'Priority' },
 ];
+/** Date filters that only the dashboard links set (there are no inputs for them), so they are shown as a note. */
+export const DATE_FILTERS = ['dueFrom', 'dueTo', 'completedFrom', 'completedTo'];
+
+function dateFilterNote(params) {
+  const range = (from, to) => (from && to ? `${from} to ${to}` : from ? `from ${from}` : `up to ${to}`);
+  const notes = [];
+  if (params.get('dueFrom') || params.get('dueTo')) notes.push(`Due ${range(params.get('dueFrom'), params.get('dueTo'))}`);
+  if (params.get('completedFrom') || params.get('completedTo')) notes.push(`Completed ${range(params.get('completedFrom'), params.get('completedTo'))}`);
+  return notes.join(' · ');
+}
+
 const DEFAULT_ORDER = { dueDate: 'asc', priority: 'desc', updatedAt: 'desc' };
 const list = (value) => (value ? value.split(',') : []);
 
@@ -31,7 +42,7 @@ export default function FilterBar({ params, onChange, showAssignee, exportHref }
 
   const sort = params.get('sort') ?? 'updatedAt';
   const order = params.get('order') ?? DEFAULT_ORDER[sort];
-  const hasFilters = ['q', 'projectId', 'status', 'priority', 'assignee', 'overdue', 'includeArchived'].some((k) => params.get(k) && !(k === 'assignee' && !showAssignee));
+  const hasFilters = ['q', 'projectId', 'status', 'priority', 'assignee', 'overdue', 'includeArchived', ...DATE_FILTERS].some((k) => params.get(k) && !(k === 'assignee' && !showAssignee));
 
   return (
     <Group align="flex-end" gap="sm">
@@ -91,8 +102,13 @@ export default function FilterBar({ params, onChange, showAssignee, exportHref }
       />
       <Checkbox label="Overdue only" checked={params.get('overdue') === 'true'} onChange={(e) => onChange({ overdue: e.currentTarget.checked ? 'true' : '' })} mb={8} />
       <Checkbox label="Include archived projects" checked={params.get('includeArchived') === 'true'} onChange={(e) => onChange({ includeArchived: e.currentTarget.checked ? 'true' : '' })} mb={8} />
+      {dateFilterNote(params) && (
+        <Badge variant="light" size="lg" mb={8} aria-label={`Date filter: ${dateFilterNote(params)}`}>
+          {dateFilterNote(params)}
+        </Badge>
+      )}
       {hasFilters && (
-        <Button variant="subtle" onClick={() => onChange({ q: '', projectId: '', status: '', priority: '', assignee: '', overdue: '', includeArchived: '' })}>
+        <Button variant="subtle" onClick={() => onChange({ q: '', projectId: '', status: '', priority: '', assignee: '', overdue: '', includeArchived: '', ...Object.fromEntries(DATE_FILTERS.map((k) => [k, ''])) })}>
           Clear filters
         </Button>
       )}
