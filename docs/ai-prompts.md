@@ -969,3 +969,21 @@ The clock additions, the dashboard and alerts services and routes, the new list 
 3. **The seed was first wrong about blockers in the archived project** (it would have made finished tasks wait on unfinished ones, and blocker events could be dated before the task was created). The archived project now has none, and a blocker is dated after both tasks exist.
 4. **The seed was tried only on the test database,** twice, to check that the second run changes nothing. It has not been run on the live database yet: that happens when you push, because Render runs it on start.
 5. **The phone-width check found a cut-off column.** The browser window could not be made narrow, so the live site was shown inside a 390 px wide frame instead. The Overdue column in "Who has what" was clipped (minimum table width 320 px against 306 px available). Lowered to 260 px, redeployed, and checked again.
+
+## Session 6: harden and submit (2026-12-09)
+
+Tool: Claude Code.
+
+### Prompt 11
+
+> Start session 6.
+
+### What I got
+
+The AI read its saved notes, the spec's security and testing sections and the route list, then wrote one security test file (15 tests, 149 in total), replaced the blocker picker's "first 100 tasks" list with a server search, filled in `SUBMISSION.md`, added the pointer in `README.md`, and updated the docs.
+
+### What went wrong, and what we did
+
+1. **The new tests passed first time, which proves little by itself.** One assertion (`dash.body.tiles ?? ... ?? dash.body` is truthy) could never fail, so it was removed. The other checks compare status codes and then re-read the database, so they would fail if a route stopped checking access.
+2. **The first draft of the submission notes said two service files were "long".** One of them (`listing.js`) is 146 lines. The text was corrected to name only `tasks.js` (about 400 lines).
+3. **The AI did not open the pages.** The manual checklist is the check, as in earlier sessions.

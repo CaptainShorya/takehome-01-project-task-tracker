@@ -1,6 +1,8 @@
+import { useDebouncedValue } from '@mantine/hooks';
 import { Group, Pill, Select, Stack, Text } from '@mantine/core';
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { useAddBlocker, useProjectTasks, useRemoveBlocker } from '../api/tasks.js';
+import { useAddBlocker, useRemoveBlocker, useTaskList } from '../api/tasks.js';
 import { StatusBadge } from './badges.jsx';
 import { ErrorAlert } from './forms.jsx';
 
@@ -9,7 +11,10 @@ import { ErrorAlert } from './forms.jsx';
  * "Blocked", which a person sets by hand.
  */
 export default function BlockerPicker({ task, disabled }) {
-  const { data } = useProjectTasks(task.project.id, 1, 100);
+  // Search on the server, so projects with more than one page of tasks still work.
+  const [search, setSearch] = useState('');
+  const [debounced] = useDebouncedValue(search.trim(), 250);
+  const { data } = useTaskList(`projectId=${task.project.id}&pageSize=20&sort=updatedAt${debounced ? `&q=${encodeURIComponent(debounced)}` : ''}`);
   const add = useAddBlocker(task.id);
   const remove = useRemoveBlocker(task.id);
   const taken = new Set([task.id, ...task.blockers.map((b) => b.id)]);
@@ -45,7 +50,10 @@ export default function BlockerPicker({ task, disabled }) {
         data={options}
         value={null}
         searchable
-        disabled={disabled || options.length === 0}
+        searchValue={search}
+        onSearchChange={setSearch}
+        filter={({ options }) => options}
+        disabled={disabled}
         nothingFoundMessage="No other tasks"
         onChange={(id) => id && add.mutate(id)}
       />

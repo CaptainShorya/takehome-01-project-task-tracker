@@ -1,5 +1,7 @@
 # Assignment 01 — Project & Task Tracking
 
+> **Submission:** start with [SUBMISSION.md](SUBMISSION.md) (links, demo logins, goal checklist). To run the project on your own computer, see [RUNNING.md](RUNNING.md). This file is the original assignment brief.
+
 ## The scenario
 
 Picture a services company running work for a dozen or so client projects at any given time — some

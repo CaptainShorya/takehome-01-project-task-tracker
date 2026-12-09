@@ -92,3 +92,16 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Chose:** Users are updated in place each time. The projects, tasks and history are created only if the project `ATLAS` does not exist. Dates are relative to the day the seed first runs (some overdue, some due this week, completions over 8 weeks), and a fixed random seed makes the data the same every time. History is inserted with past timestamps, in time order, in one transaction.
 - **Rejected:** Wiping and re-creating demo data on every deploy, and fixed calendar dates.
 - **Why:** Render runs the seed at every start, and wiping would delete whatever the reviewer had just changed. Relative dates keep the story ("some overdue, some due this week") true on the day it is first deployed. The demo member (Priya) is guaranteed overdue tasks, so the alert badge is not empty. Consequence: the overdue count grows as the days pass, unless the demo database is reset.
+
+## Decision 15: Security is proven with one test file that tries every route as an outsider
+
+- **Chose:** `server/test/security.test.js` lists every route that names a project or task and calls each one as a signed-out user (must be 401), a member who is not on the project (must be 404, and the database must be unchanged), and a member of the project on manager-only routes (must be 403). It also checks that lists, search, CSV, dashboard and alerts leave out the other project, that a made-up id and a real-but-hidden id give the same answer, that no route edits or deletes history, and the cross-site, form-body and header protections.
+- **Rejected:** Trusting the per-feature tests from earlier sessions to have covered it, and a 403 "forbidden" answer for hidden things.
+- **Why:** The biggest risk in this app is a member seeing another project's data, and a new route is easy to add without the visibility rule. A single matrix makes a forgotten check show up as a failing test. A 403 would tell an outsider that the task exists, so hidden things answer 404.
+- **Known limit:** The matrix is a list I wrote by hand, so a brand-new route must be added to it. The test for signed-out access would also not notice a new route that is missing from the list.
+
+## Decision 16: The blocker picker searches on the server instead of loading the first 100 tasks
+
+- **Chose:** The "Waiting on" picker asks the normal task list for up to 20 matches of what you typed (`q=`), limited to the task's project.
+- **Rejected:** Raising the limit, or loading all the project's tasks in the browser.
+- **Why:** The brief says the browser must not hold whole task lists. The old picker only offered the first 100 tasks, so in a bigger project some tasks could not be chosen. This was a known gap from Session 3.

@@ -29,6 +29,14 @@ The browser and server talk over HTTPS with JSON. Sign-in sets an httpOnly cooki
 9. The transaction commits and the server returns the updated task, including new `allowedTransitions`.
 10. The browser refetches the task and its history, and the page updates.
 
+## How access is protected (checked in Session 6)
+
+- **Visibility lives in one place** (`server/src/policies/access.js`). Every project and task query is built from it, so a member only ever sees projects they belong to. Something they can't see answers 404, the same as something that doesn't exist, so the answer never confirms it is there.
+- **Manager-only routes** (create, edit, archive and restore projects, change members, delete tasks, list users) check the role before doing anything and answer 403 to members.
+- **Cross-site requests:** the session cookie is HttpOnly and SameSite=Lax, a write from another website's origin is refused (403), and a write must be sent as JSON (415 otherwise).
+- **Data safety:** all SQL uses parameters, sort and filter values come from fixed lists, search wildcards are escaped, CSV cells that start with `=`, `+`, `-` or `@` are neutralised. Errors never include a stack trace.
+- `server/test/security.test.js` calls every route as a signed-out user, as a member outside the project and as a member inside it, and checks the above.
+
 ## What I decided not to build
 
 - Sign-up, password reset and email: users are seeded, because it is an internal tool.

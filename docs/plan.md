@@ -125,3 +125,19 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 **Checked by hand on the live site:** steps 1-12 (seed data, dashboard numbers, links into the list, chart bars) were checked by me and all work. Steps 13-22 (alerts, dismiss, per-person view, badge, phone layout) were run through the browser and pass. One cosmetic problem turned up on a phone-width screen: the Overdue column of "Who has what" was cut off, because the table's minimum width (320 px) was wider than the space on a 390 px phone. Fixed by lowering it to 260 px (commit 39aaf79) and checked again on the live site. While testing, DATA-5's due date and HIRE-2's status were changed on the live demo data.
 
 **Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
+
+### Session 6: harden and submit (2026-12-09)
+
+**Planned:** security tests, bug fixes, empty/error/loading states, run instructions, finish all docs, fill in SUBMISSION.md, final deploy and manual check.
+
+**Done:**
+- `server/test/security.test.js`: 15 new tests (149 in total) that call every route as a signed-out user, an outsider member and a member inside the project, plus checks on history, cross-site writes, headers and injection. They all passed on the first run, so I read the matrix again to be sure it can fail: the checks compare status codes and then re-read the database.
+- The blocker picker no longer stops at the first 100 tasks of a project: it searches on the server.
+- Went through every page for loading, error and empty states (they were already there from earlier sessions: spinners, red error boxes with the server's message, and "no results" messages), so nothing needed changing.
+- `SUBMISSION.md` filled in. `README.md` (the assignment brief) now points to `SUBMISSION.md` and `RUNNING.md`. `architecture.md` has a new section on how access is protected; `schema.md` was read against the migration and is still accurate; decisions 15 and 16 added.
+
+**Cut / left for later (honest list):** the Assignee dropdown still offers only Me and Unassigned. Members can bulk-assign only themselves. No Playwright browser test and no GitHub Actions run (first two items on the spec's cut list, cut from the start). The login rate limit stays in memory.
+
+**Not checked by me in a browser:** the blocker picker change. It is in the manual checklist.
+
+**Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
