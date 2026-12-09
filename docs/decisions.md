@@ -7,31 +7,31 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 
 ## Decision 1: JavaScript instead of TypeScript
 
-- **Chose:** JavaScript (ES modules) on both the server (Node + Express) and the client (React + Vite), with `pg` and hand-written SQL for the database.
-- **Rejected:** TypeScript, which the first draft of the spec recommended, and an ORM such as Drizzle or Prisma.
-- **Why:** I know JavaScript and haven't used TypeScript. The brief says to use the stack I'm fastest in, and that time spent learning a new tool shows. More importantly, I have to be able to explain every line. TypeScript's main benefit is catching type mistakes at compile time. I'm getting most of that safety a different way: Zod validates every request at runtime, and the state-machine rules sit in one shared file that both the UI and the server import. Without TypeScript, an ORM loses its main benefit (typed queries), so I'm writing plain SQL. That also makes the locking and history queries easier to read and explain.
+- **Chose:** JavaScript on both the server (Node + Express) and the client (React + Vite). The database is accessed with the `pg` library and plain SQL.
+- **Rejected:** TypeScript, which the first draft of the spec used, and an ORM (Drizzle or Prisma).
+- **Why:** I only know JavaScript, and I have to be able to explain every line. TypeScript mainly catches type mistakes before the code runs. I get most of that another way: Zod checks every request while the app runs, and the task-status rules live in one shared file that both the server and the UI use. An ORM is mostly useful because of TypeScript types, so without TypeScript I wrote plain SQL instead. It is easier for me to read and explain.
 
-## Decision 2: Server-side sessions in a cookie instead of JWTs
+## Decision 2: Server-side sessions instead of JWTs
 
-- **Chose:** A random 256-bit token in an `httpOnly`, `SameSite=Lax` cookie, with only its SHA-256 hash stored in a `sessions` table. Every request looks the session up (`server/src/auth/sessions.js`).
-- **Rejected:** JWTs, stored either in `localStorage` or in a cookie.
-- **Why:** Logout has to really end a session. With a database row, deleting it makes the cookie useless immediately (test T-003 replays an old cookie after logout and gets 401). A JWT stays valid until it expires unless I build a blocklist, which is a session table again. Keeping the token out of JavaScript (`httpOnly`) means an XSS bug can't steal it, which `localStorage` can't offer. The cost is one indexed lookup per request, which doesn't matter at this scale. Because the browser app and the API are served from the same origin, the cookie works with no CORS setup.
+- **Chose:** On login the server makes a random token, sends it in an `httpOnly` cookie, and stores only a hash of it in a `sessions` table. Every request looks the session up.
+- **Rejected:** JWTs, kept in `localStorage` or in a cookie.
+- **Why:** Logout must really end the session. Deleting the database row makes the cookie useless straight away; a test logs out and then replays the old cookie and gets 401. A JWT stays valid until it expires unless I add a blocklist, which is a session table again. `httpOnly` means JavaScript on the page can't read the cookie, so a script-injection bug can't steal it. The cost is one database lookup per request, which is fine at this size.
 
-## Decision 3: Case-insensitive emails with `citext`
+## Decision 3: Case-insensitive emails
 
-- **Chose (originally):** PostgreSQL's `citext` type for `users.email`, so `Bob@x.com` and `bob@x.com` count as the same address. Also the `pg_trgm` extension, for indexes that speed up text search.
-- **Rejected:** Plain `text` plus lowercasing in the app.
-- **Why:** It's one column type and the database handles all comparisons. Nothing in the app has to remember to lowercase.
-- **Later reversed:** The first migration failed on my machine with *"An Application Control policy has blocked this file"* for `citext.dll`, and `pg_trgm.dll` was blocked the same way. Windows Smart App Control blocks unsigned extension DLLs, and switching off a Windows security feature to make a dev database work isn't reasonable. So emails are now plain `text` with `CHECK (email = lower(btrim(email)))`. The login schema already trims and lowercases input, and the CHECK guarantees nothing else can insert a mixed-case email, so `UNIQUE` stays effectively case-insensitive. A test covers this. The search indexes moved to `002_optional_search_indexes.sql`, which creates them where `pg_trgm` loads (Supabase) and skips them with a notice where it doesn't. They only affect speed, never results. In hindsight the new design is better anyway: the schema no longer depends on any extension.
+- **Chose (first):** The PostgreSQL `citext` extension for the email column, so `Bob@x.com` and `bob@x.com` count as the same address.
+- **Rejected:** Plain text with lowercasing done only in the app code.
+- **Why (first):** One column type, and the database handles it.
+- **Later reversed:** The first migration failed on my laptop because Windows Application Control blocked the extension files (`citext.dll`, and `pg_trgm.dll` for search indexes). I didn't want to turn off a Windows security feature just for a dev database. So emails are now plain text with a database rule that only allows lowercase, and the login form lowercases input. The search indexes moved to an optional migration that is skipped where the extension can't load; they only affect speed, never results. The new design is better anyway, because the schema no longer depends on an extension.
 
-## Decision 4
+## Decision 4: Delete tasks by hiding them (soft delete)
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+- **Chose:** A task's "delete" sets a `deleted_at` time, and lists hide those tasks. The row and its history stay.
+- **Rejected:** Really deleting the row.
+- **Why:** The brief wants deleting tasks and also wants a history that can never be changed or removed. Those two clash: a real delete would remove the history too. Soft delete satisfies both.
 
-## Decision 5
+## Decision 5: The database enforces the important rules, not only the app
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+- **Chose:** Rules are also set in the database itself: task history can't be updated or deleted (triggers, including `TRUNCATE`), a task can only be assigned to a project member, a blocker must be in the same project, and the status fields must match each other (CHECK rules).
+- **Rejected:** Checking these rules only in the API code.
+- **Why:** App code can have bugs or be bypassed by a future endpoint. A database rule can't be skipped. Schema tests try to break each rule and check that it is refused. The API still validates first, so users get friendly error messages.

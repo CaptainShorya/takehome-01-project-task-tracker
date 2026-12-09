@@ -865,7 +865,7 @@ Agreement to switch to JavaScript, with an explanation of what TypeScript would 
 
 ### What I corrected
 
-<!-- Fill in if you changed anything after reviewing. -->
+I agreed with the switch and didn't change the decision. I checked that the spec no longer mentioned TypeScript: file paths were changed from `.ts` to `.js`, and the database section now says `pg` with plain SQL instead of Drizzle.
 
 ### Prompt 3: publishing
 

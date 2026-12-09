@@ -50,4 +50,4 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 - Windows blocked PostgreSQL extensions, so the schema changed to need none (Decision 3).
 - A login form bug only showed up in the browser.
 
-**Estimate vs actual:** <!-- fill in: planned 2h; actual ? -->
+**Estimate vs actual:** Planned 2 hours for everything in session 1. The code and tests took about as long as planned. The extra time went on three things I didn't plan for: the local database password, Windows blocking the extensions, and the deploy (done in a separate sitting). <!-- add your own total hours here -->
