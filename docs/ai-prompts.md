@@ -912,8 +912,8 @@ The visibility rule (one shared function), the projects and membership API, task
 
 ### What went wrong, and what we did
 
-1. **A test the AI wrote asserted the wrong thing.** It expected a new project to have 2 members, but the response is built before the extra member is added, so it has 1. The code was right and the test was wrong. I only accepted the fix after reading why.
+1. **A test the AI wrote asserted the wrong thing.** It expected a new project to have 2 members, but the response is built before the extra member is added, so it has 1. The code was right and the test was wrong, so the test was fixed.
 2. **All the new tests passed first time, which I didn't trust.** So the AI broke the visibility rule on purpose: exactly the 3 visibility tests failed. Then it restored the rule. **Lesson:** a test that has never failed proves little.
 3. **I couldn't find the Delete button.** The code was fine, but I was looking at the project page. Delete lives on the task page, reached by clicking a task title. This is a small usability gap: someone new could miss it.
-4. **Browser testing was skipped by the AI to save my usage limit.** I did the manual checks myself from a checklist, and everything passed.
+4. **I declined the AI's browser testing** to save my usage limit. Instead the AI gave me a step-by-step checklist and I did the manual checks myself on the live site. Everything passed.
 
