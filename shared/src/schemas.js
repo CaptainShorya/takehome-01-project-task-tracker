@@ -1,7 +1,7 @@
 // Zod schemas: the same rules validate a form in the browser and the request on the server.
 // The server is the one that enforces them. The browser only uses them to show errors early.
 import { z } from 'zod';
-import { PRIORITIES } from './enums.js';
+import { PRIORITIES, STATUSES } from './enums.js';
 
 export const loginSchema = z.object({
   email: z
@@ -78,4 +78,44 @@ export const updateTaskSchema = z
 
 export const commentSchema = z.object({
   body: z.string({ error: 'Comment is required' }).trim().min(1, 'Comment is required').max(5000, 'Comment must be 5000 characters or fewer'),
+});
+
+// ---- Finding tasks (docs/spec.md section 10.5) ----
+
+/** "a,b,c" in a query string -> ['a','b','c'], each checked against `item`. */
+const csvList = (item) =>
+  z.preprocess((v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v), z.array(item).max(50)).default([]);
+const flag = z.preprocess((v) => (v === undefined ? undefined : v === 'true'), z.boolean().optional());
+const wholeNumber = (max) =>
+  z.preprocess((v) => (v === undefined ? undefined : Number(v)), z.number().int().min(1, 'Must be a whole number of 1 or more').max(max));
+
+export const SORT_FIELDS = Object.freeze(['dueDate', 'priority', 'updatedAt']);
+const DEFAULT_ORDER = { dueDate: 'asc', priority: 'desc', updatedAt: 'desc' };
+
+export const listQuerySchema = z
+  .object({
+    q: z.string().trim().max(200, 'Search text is too long').default(''),
+    projectId: csvList(uuid),
+    status: csvList(z.enum(STATUSES)),
+    priority: csvList(z.enum(PRIORITIES)),
+    assignee: z.union([z.literal('me'), z.literal('none'), uuid]).optional(),
+    overdue: flag,
+    includeArchived: flag,
+    sort: z.enum(SORT_FIELDS, { error: `Sort by one of: ${SORT_FIELDS.join(', ')}` }).default('updatedAt'),
+    order: z.enum(['asc', 'desc']).optional(),
+    page: wholeNumber(1_000_000).default(1),
+    pageSize: wholeNumber(100).default(25),
+  })
+  .transform((v) => ({ ...v, order: v.order ?? DEFAULT_ORDER[v.sort] }));
+
+// ---- Bulk actions ----
+
+export const bulkSchema = z.object({
+  taskIds: z.array(uuid).min(1, 'Choose at least one task').max(100, 'At most 100 tasks at a time'),
+  action: z.discriminatedUnion('type', [
+    z.object({ type: z.literal('transition'), to: z.enum(STATUSES) }),
+    z.object({ type: z.literal('assign'), userId: uuid }),
+    z.object({ type: z.literal('unassign'), userId: uuid }),
+    z.object({ type: z.literal('setDueDate'), dueDate: dateOnly.nullable() }),
+  ]),
 });

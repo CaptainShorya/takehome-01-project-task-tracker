@@ -2,10 +2,10 @@
 
 ## The moving pieces and how they talk
 
-1. **Browser app (React).** Pages for sign-in, projects, project detail and task detail. It uses Mantine for components and TanStack Query to fetch and cache data. It only talks to the server's JSON API.
-2. **Server (Node.js + Express).** One program that does two jobs: it answers `/api/...` requests, and it serves the built React files. Inside it: routes (read the request), services (the real work and SQL), a policy file (who can see what), and a history writer.
+1. **Browser app (React).** Pages for sign-in, projects, project detail, task detail, and the task list (also used for My tasks). It uses Mantine for components and TanStack Query to fetch and cache data. It only talks to the server's JSON API.
+2. **Server (Node.js + Express).** One program that does two jobs: it answers `/api/...` requests, and it serves the built React files. Inside it: routes (read the request), services (the real work and SQL: tasks, listing and search, bulk actions, CSV), a policy file (who can see what), a small clock (today's date in the company timezone), and a history writer.
 3. **Database (PostgreSQL).** Stores everything. The server talks to it with hand-written SQL through the `pg` library.
-4. **Shared code (`shared/`).** Used by both sides: status and priority lists, error codes, validation schemas, and the status state machine. The server uses the state machine to enforce moves, and the browser only shows what the server says is allowed.
+4. **Shared code (`shared/`).** Used by both sides: status and priority lists, error codes, validation schemas (including the list filters and the bulk request), and the status state machine. The server uses the state machine to enforce moves, and the browser only shows what the server says is allowed.
 
 The browser and server talk over HTTPS with JSON. Sign-in sets an httpOnly cookie holding a session token. The server checks the cookie on every API call and rejects cross-site writes.
 
@@ -38,4 +38,10 @@ The browser and server talk over HTTPS with JSON. Sign-in sets an httpOnly cooki
 - Database-level row security: the app has one policy file, which is easier to test.
 - The brief's optional extras (board view, time tracking, saved views, mentions, email digests, custom fields) before the ten core goals are solid.
 
-**Not built yet** (planned for later sessions): search and filters, bulk actions and CSV export (Session 4), dashboard and overdue alerts (Session 5).
+## Another path: filtering the task list, and bulk actions
+
+1. The Tasks page keeps its search text, filters, sort and page number in the URL, so a filtered view can be bookmarked or shared. My tasks is the same page with the assignee fixed to "me".
+2. The page calls `GET /api/tasks?...`. The route validates every value (unknown sort field or status is a 400) and the listing service builds one WHERE clause from the filters plus the visibility rule. The same clause gives the total count, the one page of rows, and the CSV export, so they always agree. The browser only ever receives one page.
+3. Ticking tasks shows the bulk bar. Applying an action calls `POST /api/tasks/bulk`. The bulk service calls the normal single-task function once per task, each in its own transaction, and returns updated / unchanged / rejected for each, so one failure never undoes the rest.
+
+**Not built yet** (planned for later sessions): dashboard and overdue alerts (Session 5).

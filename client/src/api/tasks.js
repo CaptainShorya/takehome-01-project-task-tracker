@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from './client.js';
 import { useApiMutation } from './projects.js';
 
@@ -8,6 +8,17 @@ export function useProjectTasks(projectId, page, pageSize = 25) {
     queryFn: () => api(`/tasks?projectId=${projectId}&page=${page}&pageSize=${pageSize}`),
   });
 }
+
+/** One page of tasks. `queryString` is the filter/sort/page part of the URL, e.g. "status=done&page=2". */
+export function useTaskList(queryString) {
+  return useQuery({
+    queryKey: ['tasks', 'list', 'filtered', queryString],
+    queryFn: () => api(`/tasks?${queryString}`),
+    placeholderData: keepPreviousData, // keep showing the old page while the next one loads
+  });
+}
+
+export const useBulk = () => useApiMutation((body) => api('/tasks/bulk', { method: 'POST', body }));
 
 export function useTask(taskId) {
   return useQuery({ queryKey: ['task', taskId], queryFn: () => api(`/tasks/${taskId}`).then((r) => r.task) });

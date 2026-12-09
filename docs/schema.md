@@ -44,7 +44,7 @@ Some values are stored even though they could be worked out, to keep queries sim
 - `tasks.completed_at`: could come from history, but dashboards need it fast.
 - `tasks.blocked_from`: makes "unblock returns to where it was" one lookup, and lets the database check it.
 - `tasks.due_date_revision`: counts due date changes, so a dismissed alert can come back when the date changes.
-- `tasks.updated_at`: for sorting by last activity.
+- `tasks.updated_at`: for sorting by last activity (the task list's default sort).
 - `projects.next_task_number`: gives each task its number safely when two people create at once.
 - `project_id` copied into `task_assignees` and `task_dependencies`: needed so the foreign keys can check membership and same-project.
 
@@ -52,9 +52,9 @@ Some values are stored even though they could be worked out, to keep queries sim
 
 With about 200,000 tasks and a few million events:
 1. **The total count on every list page.** Counting all matching rows gets slow. A cached or estimated count would help.
-2. **Searching inside descriptions.** Substring search is slow without the optional trigram index, and the index gets big.
+2. **Searching inside descriptions.** Search (built in Session 4) is a substring `ILIKE` on title and description. It is slow without the optional trigram index, and the index gets big.
 3. **Deep pages.** Page numbers use OFFSET, which gets slower the further you go. Fix: paging by "after this row".
 4. **Dashboard numbers** are counted on every request. Fix: a summary table refreshed every minute.
-5. **CSV export** is capped at 10,000 rows. A larger export would need to run in the background.
+5. **CSV export** is capped at 10,000 rows (built in Session 4; the response says when it was cut). A larger export would need to run in the background.
 
 Visibility for members stays cheap because `project_members` is indexed by user.

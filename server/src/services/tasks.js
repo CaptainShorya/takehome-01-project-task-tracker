@@ -97,57 +97,6 @@ export async function getTask(user, taskId) {
   return toTaskDto(pool, await getTaskRow(pool, user, taskId));
 }
 
-/**
- * A page of the tasks the user may see, most recently active first.
- * (Search, status/assignee filters and sorting arrive in session 4.)
- */
-export async function listTasks(user, { projectIds = [], includeArchived = false, page = 1, pageSize = 25 } = {}) {
-  const params = [];
-  const visible = projectVisibility(user, 'p', params);
-  const conditions = ['t.deleted_at IS NULL', visible];
-  if (!includeArchived) conditions.push('p.archived_at IS NULL');
-  if (projectIds.length > 0) {
-    params.push(projectIds);
-    conditions.push(`t.project_id = ANY($${params.length}::uuid[])`);
-  }
-  const where = conditions.join(' AND ');
-
-  const { rows: counted } = await pool.query(
-    `SELECT count(*)::int AS total FROM tasks t JOIN projects p ON p.id = t.project_id WHERE ${where}`,
-    params,
-  );
-
-  params.push(pageSize, (page - 1) * pageSize);
-  const { rows } = await pool.query(
-    `SELECT t.id, t.number, t.title, t.status, t.priority, t.due_date, t.updated_at,
-            p.id AS project_id, p.key AS project_key, p.name AS project_name, p.archived_at AS project_archived_at,
-            COALESCE((SELECT json_agg(json_build_object('id', u.id, 'name', u.name) ORDER BY u.name, u.id)
-                      FROM task_assignees a JOIN users u ON u.id = a.user_id WHERE a.task_id = t.id), '[]') AS assignees
-     FROM tasks t JOIN projects p ON p.id = t.project_id
-     WHERE ${where}
-     ORDER BY t.updated_at DESC, t.id
-     LIMIT $${params.length - 1} OFFSET $${params.length}`,
-    params,
-  );
-
-  return {
-    items: rows.map((r) => ({
-      id: r.id,
-      ref: refOf(r),
-      title: r.title,
-      status: r.status,
-      priority: r.priority,
-      dueDate: r.due_date,
-      updatedAt: r.updated_at,
-      project: { id: r.project_id, key: r.project_key, name: r.project_name, archived: r.project_archived_at !== null },
-      assignees: r.assignees,
-    })),
-    total: counted[0].total,
-    page,
-    pageSize,
-  };
-}
-
 /** Any user who can see an active project may create a task in it. New tasks start in Backlog. */
 export async function createTask(actor, projectId, { title, description, priority, dueDate }) {
   const taskId = await withTransaction(async (tx) => {
@@ -188,12 +137,17 @@ const EDITABLE = [
 
 /** Edits title, description, priority and due date. Only fields that really changed are recorded. */
 export async function updateTask(actor, taskId, changes) {
-  await withTransaction(async (tx) => {
+  return (await updateTaskReportingChange(actor, taskId, changes)).task;
+}
+
+/** Same as updateTask, and also says whether anything changed (bulk uses this to report "unchanged"). */
+export async function updateTaskReportingChange(actor, taskId, changes) {
+  const didChange = await withTransaction(async (tx) => {
     const row = await getTaskRow(tx, actor, taskId, { lock: true });
     if (row.project_archived_at !== null) throw archivedError();
 
     const changed = EDITABLE.filter(({ input, column }) => changes[input] !== undefined && changes[input] !== row[column]);
-    if (changed.length === 0) return; // nothing changed: no event, updated_at stays as it was
+    if (changed.length === 0) return false; // nothing changed: no event, updated_at stays as it was
 
     const sets = changed.map(({ column }, i) => `${column} = $${i + 2}`);
     if (changed.some((c) => c.input === 'dueDate')) sets.push('due_date_revision = due_date_revision + 1');
@@ -209,8 +163,19 @@ export async function updateTask(actor, taskId, changes) {
         newValue: changes[input],
       });
     }
+    return true;
   });
-  return getTask(actor, taskId);
+  return { task: await getTask(actor, taskId), changed: didChange };
+}
+
+/** The reference ("ACME-3") of a task the user can see, or null. Used to label bulk results. */
+export async function lookupRef(user, taskId) {
+  try {
+    return refOf(await getTaskRow(pool, user, taskId));
+  } catch (err) {
+    if (err instanceof AppError && err.status === 404) return null;
+    throw err;
+  }
 }
 
 /**

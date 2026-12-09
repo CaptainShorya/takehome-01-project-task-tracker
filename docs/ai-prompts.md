@@ -935,3 +935,21 @@ The state machine in `shared/` (with a unit test for every status pair), `POST /
 1. **Nothing failed on the first run, which again I did not take as proof.** The tests include the hard cases: two people moving the same task at once (one wins, one is refused), and a three-task loop.
 2. **The pickers have limits.** The blocker picker offers the first 100 tasks of the project, so a project with more would need a search call. Fine for now, noted for later.
 3. **The AI only built the client and did not open it.** I ran the AI's manual checklist on the live site myself, and every step worked as required. No fixes were needed after deploy.
+
+## Session 4: finding things, bulk actions, CSV (2026-12-09)
+
+Tool: Claude Code.
+
+### Prompt 9
+
+> Start Session 4
+
+### What I got
+
+A single query builder for search, filters, sorting and paging; the bulk endpoint that reuses the single-task functions; the CSV export; the Tasks and My tasks pages with the filter bar, bulk bar and results dialog; and 16 new tests (115 in total). The AI first read its notes from earlier sessions and only the spec sections for this session.
+
+### What went wrong, and what we did
+
+1. **Two of my new tests failed on the first run, and it was the test data, not the app.** The test helper set a task to Done without a finished-time, and the database refused it (the rule from Decision 5: Done needs a `completed_at`). The first fix set the two columns in two separate statements, which failed the same way, because the database checks the whole row at each statement. The second fix sets both in one statement. It is a good sign that the database rule caught a wrong test setup.
+2. **The overdue tests use dates far in the past and future** (2000 and 2999), so they don't depend on today's date. A fixed clock for tests arrives with the dashboard in session 5.
+3. **The AI did not open the pages.** It only built the client. The manual checklist is the check, as in earlier sessions.

@@ -61,3 +61,16 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Chose:** Adding or removing a blocker first locks the project row, then the task row. The cycle check is one recursive SQL query that finds every task the blocker already waits on, directly or through others.
 - **Rejected:** Checking only for direct two-task loops, or no lock.
 - **Why:** Without the lock, two people could add A-blocks-B and B-blocks-A at the same moment, each passing the check, and create a loop. The cost is that dependency edits in one project are slightly slower when many happen at once, which is fine at this size.
+
+## Decision 10: Search and filters are built in SQL by one function
+
+- **Chose:** One function (`buildWhere` in `server/src/services/listing.js`) builds the filter conditions. The list page, its total count and the CSV export all use it. Search is `ILIKE` with `%`, `_` and `\` escaped, so typing `50%` finds "50%" and not everything. Sort fields come from a fixed list and anything else is a 400. "Overdue" is checked against today's date in `APP_TIMEZONE`, computed in JavaScript and passed to SQL.
+- **Rejected:** Filtering in the browser, or separate queries for the list and the export.
+- **Why:** The brief says the browser must never receive more than one page, so filtering has to happen in the database. With one WHERE builder, the count, the page and the export can't disagree, and a visibility rule added there applies to all three. Using a date passed in (not SQL `now()`) means tests don't depend on the clock.
+
+## Decision 11: Bulk actions run the single-task code once per task
+
+- **Chose:** The bulk endpoint loops over the tasks and calls the same service function the single-task endpoint calls (move, assign, unassign, edit due date), each in its own transaction. The reply lists `updated`, `unchanged` or `rejected` (with the reason) per task, with HTTP 200. For "move to Done" it first orders the tasks so a blocker is handled before the task it blocks.
+- **Rejected:** One big transaction for the whole batch, or a second copy of the rules for bulk.
+- **Why:** One big transaction would let one bad task cancel the others, and a second copy of the rules would drift from the real ones. Reusing the same functions means bulk can't do anything a single edit can't, and it writes the same history. Without the ordering, ticking "A" and its blocker "B" gave a different result depending on the order they were ticked.
+- **Also decided:** Tasks the user can't see come back as `rejected: NOT_FOUND` with no task reference, so bulk can't be used to peek. In the UI, managers can bulk-assign anyone, but members can only bulk-assign themselves, because the user list is manager-only. The selection is per page and clears when the page or filters change.

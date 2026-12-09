@@ -88,3 +88,19 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 **Not in this session on purpose:** search, filters and bulk actions (4), dashboard and overdue alerts (5).
 
 **Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
+
+### Session 4: finding things, bulk actions, CSV (2026-12-09)
+
+**Planned:** search, filters, sorting, paging, My tasks, bulk actions, CSV export.
+
+**Done:**
+- `GET /tasks` now supports search (title and description), filters (project, status, assignee me/none/person, priority, overdue, include archived), sort (due date, priority, last update, either direction) and paging. Bad values are a 400.
+- `POST /tasks/bulk`: move, assign, unassign, set or clear due date, with a result per task. `GET /tasks/export.csv`: every matching row (up to 10,000) with formula protection.
+- Pages: Tasks (filter bar kept in the URL, selection, bulk bar, results dialog, Export CSV) and My tasks (the same page with the assignee fixed to me).
+- 115 automated tests pass (16 new, covering T-050 to T-064 and a few extras).
+
+**Not checked by me in a browser:** the client builds, but I did not open it. The manual checklist for the live site is the check.
+
+**Left for later:** dashboard tiles linking into the list (session 5). A "my tasks" count in the nav. Picking one specific person in the Assignee filter (the server supports it; the dropdown offers Me and Unassigned).
+
+**Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->

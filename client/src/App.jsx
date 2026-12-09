@@ -8,6 +8,7 @@ import PlaceholderPage from './pages/PlaceholderPage.jsx';
 import ProjectDetailPage from './pages/ProjectDetailPage.jsx';
 import ProjectsPage from './pages/ProjectsPage.jsx';
 import TaskDetailPage from './pages/TaskDetailPage.jsx';
+import TasksPage from './pages/TasksPage.jsx';
 
 export default function App() {
   return (
@@ -23,8 +24,8 @@ export default function App() {
         }
       >
         <Route index element={<DashboardPage />} />
-        <Route path="my-tasks" element={<PlaceholderPage title="My tasks" session={4} />} />
-        <Route path="tasks" element={<PlaceholderPage title="Tasks" session={4} />} />
+        <Route path="my-tasks" element={<TasksPage mine />} />
+        <Route path="tasks" element={<TasksPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectDetailPage />} />
         <Route path="tasks/:taskId" element={<TaskDetailPage />} />
