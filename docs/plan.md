@@ -83,6 +83,8 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 
 **Checked by hand:** after deploying, I went through the task page on the live site (status moves, Done guard, loop refused, reopen, assign/unassign, member view, archived project). Everything worked as required.
 
+**Also done:** filled in `docs/schema.md` and `docs/architecture.md`, which had been left as empty stubs since session 1. From now on each session ends with a check that these two are still accurate.
+
 **Not in this session on purpose:** search, filters and bulk actions (4), dashboard and overdue alerts (5).
 
 **Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
