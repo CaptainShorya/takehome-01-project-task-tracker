@@ -122,4 +122,6 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 
 **Left for later:** the Assignee filter dropdown still offers only Me and Unassigned (the dashboard links can choose any person). The chart is plain HTML, not a chart library, to avoid a new dependency.
 
+**Checked by hand on the live site:** steps 1-12 (seed data, dashboard numbers, links into the list, chart bars) were checked by me and all work. Steps 13-22 (alerts, dismiss, per-person view, badge, phone layout) were run through the browser and pass. One cosmetic problem turned up on a phone-width screen: the Overdue column of "Who has what" was cut off, because the table's minimum width (320 px) was wider than the space on a 390 px phone. Fixed by lowering it to 260 px (commit 39aaf79) and checked again on the live site. While testing, DATA-5's due date and HIRE-2's status were changed on the live demo data.
+
 **Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
