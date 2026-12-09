@@ -43,7 +43,7 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 - React login page, a signed-in navigation shell, and placeholder pages.
 - 23 automated tests (sign-in, sessions, request guards, rules the database enforces). Checked by hand in the browser as both roles.
 
-**Not done / moved:** the first deploy. I chose to finish and check everything locally first, so it happens before session 2 starts.
+**First deploy (done after the local checks, still before session 2):** https://task-tracker-wv5q.onrender.com (Render free web service + Supabase Postgres via the session pooler, which works over IPv4). Build: `npm install --include=dev && npm run build`. Start: `npm run db:migrate && npm run db:seed && npm run start`, so every deploy applies migrations and the idempotent seed. Environment variables: `DATABASE_URL`, `DATABASE_SSL=true`, `NODE_ENV=production`, `NODE_VERSION=22`, `APP_TIMEZONE=UTC`. The free instance sleeps after inactivity, so the first request can take ~50 s.
 
 **Where time went that wasn't planned:**
 - I didn't know my local PostgreSQL password. Solved with a dedicated app database login (see `ai-prompts.md`).

@@ -52,3 +52,15 @@ DROP SCHEMA public CASCADE; CREATE SCHEMA public;
 ```
 
 Then run `npm run db:migrate` and `npm run db:seed` again.
+
+## Deployment (Render + Supabase)
+
+Live: https://task-tracker-wv5q.onrender.com
+
+- **Database:** Supabase project, connected with the **Session pooler** string (the direct string is IPv6-only and Render's free tier can't reach it). Set it as `DATABASE_URL` in Render, with `DATABASE_SSL=true`.
+- **Web service:** Render free tier, connected to this repo.
+  - Build: `npm install --include=dev && npm run build`
+  - Start: `npm run db:migrate && npm run db:seed && npm run start`
+  - Env: `NODE_ENV=production`, `NODE_VERSION=22`, `APP_TIMEZONE=UTC`
+- Pushing to `main` redeploys automatically.
+- The free instance sleeps when idle; the first request afterwards takes about 50 seconds.
