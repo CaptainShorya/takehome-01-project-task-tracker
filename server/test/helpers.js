@@ -1,6 +1,7 @@
 // Test data builders. Every call uses unique values, so test files never collide and nothing
 // needs deleting between tests.
 import { randomUUID } from 'node:crypto';
+import request from 'supertest';
 import { hashPassword } from '../src/auth/password.js';
 import { query } from '../src/db/pool.js';
 
@@ -34,4 +35,16 @@ export async function createTask({ projectId, createdBy, title = 'Test task', nu
     [projectId, number ?? Math.floor(Math.random() * 1e9), title, createdBy],
   );
   return rows[0];
+}
+
+/** A supertest agent that is signed in as `user` (it keeps the session cookie between calls). */
+export async function signIn(app, user) {
+  const agent = request.agent(app);
+  await agent.post('/api/auth/login').send({ email: user.email, password: user.password }).expect(200);
+  return agent;
+}
+
+/** Adds a user to a project directly in the database (setup shortcut, bypasses the API). */
+export async function addMember(projectId, userId) {
+  await query('INSERT INTO project_members (project_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [projectId, userId]);
 }

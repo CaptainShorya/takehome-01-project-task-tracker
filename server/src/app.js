@@ -10,6 +10,9 @@ import { csrfGuard } from './middleware/csrfGuard.js';
 import { requestLog } from './middleware/requestLog.js';
 import { createAuthRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
+import { projectsRouter } from './routes/projects.js';
+import { tasksRouter } from './routes/tasks.js';
+import { usersRouter } from './routes/users.js';
 
 const CLIENT_DIST = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
@@ -34,6 +37,9 @@ export function createApp() {
   api.use(csrfGuard(config.extraAllowedOrigins));
   api.use('/health', healthRouter);
   api.use('/auth', createAuthRouter());
+  api.use('/users', usersRouter);
+  api.use('/projects', projectsRouter);
+  api.use('/tasks', tasksRouter);
   api.use(() => {
     throw notFound('No such API endpoint.');
   });
