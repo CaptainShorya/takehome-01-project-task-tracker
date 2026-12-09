@@ -90,7 +90,7 @@ export default function DashboardPage() {
       <Card withBorder>
         <Title order={4}>Who has what</Title>
         <Text size="sm" c="dimmed" mb="xs">Open and overdue tasks per person, busiest first. A task with two people on it counts once for each of them.</Text>
-        <Table.ScrollContainer minWidth={320}>
+        <Table.ScrollContainer minWidth={260}>
           <Table>
             <Table.Thead>
               <Table.Tr><Table.Th>Person</Table.Th><Table.Th ta="right">Open</Table.Th><Table.Th ta="right">Overdue</Table.Th></Table.Tr>
