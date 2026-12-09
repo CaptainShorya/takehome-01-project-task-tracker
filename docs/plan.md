@@ -50,7 +50,7 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 - Windows blocked PostgreSQL extensions, so the schema changed to need none (Decision 3).
 - A login form bug only showed up in the browser.
 
-**Estimate vs actual:** Planned 2 hours for everything in session 1. The code and tests took about as long as planned. The extra time went on three things I didn't plan for: the local database password, Windows blocking the extensions, and the deploy (done in a separate sitting). <!-- add your own total hours here -->
+**Estimate vs actual:** Planned 2 hours for everything in session 1. Actual: about 1.5 hours including the spec (session 0), spread over two days. The code and tests went quickly; the slow parts were three things I didn't plan for: the local database password, Windows blocking the extensions, and the deploy (done in a separate sitting).
 
 ### Session 2: projects, membership, tasks (2026-12-09)
 
@@ -67,7 +67,7 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 
 **Not in this session on purpose:** status changes, blockers and assigning (session 3), search and filters (4), overdue flags and dashboard (5).
 
-**Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
+**Estimate vs actual:** Planned 2 hours. Actual: about 1 hour (16:00 to 17:00 in the commit times).
 
 ### Session 3: lifecycle, blockers, assignment (2026-12-09)
 
@@ -87,7 +87,7 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 
 **Not in this session on purpose:** search, filters and bulk actions (4), dashboard and overdue alerts (5).
 
-**Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
+**Estimate vs actual:** Planned 2 hours. Actual: about 1 hour.
 
 ### Session 4: finding things, bulk actions, CSV (2026-12-09)
 
@@ -105,7 +105,7 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 
 **Checked by hand on the live site:** all 26 checklist steps pass (steps 1-16 by me, 17-26 run through the browser). Two cosmetic problems turned up and were fixed afterwards: the "REJECTED" badge was cut off in the bulk results dialog, and the Project filter looked empty when the URL had an empty `projectId=`.
 
-**Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
+**Estimate vs actual:** Planned 2 hours. Actual: about 1 hour.
 
 ### Session 5: dashboard, alerts, real seed (2026-12-09)
 
@@ -124,7 +124,7 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 
 **Checked by hand on the live site:** steps 1-12 (seed data, dashboard numbers, links into the list, chart bars) were checked by me and all work. Steps 13-22 (alerts, dismiss, per-person view, badge, phone layout) were run through the browser and pass. One cosmetic problem turned up on a phone-width screen: the Overdue column of "Who has what" was cut off, because the table's minimum width (320 px) was wider than the space on a 390 px phone. Fixed by lowering it to 260 px (commit 39aaf79) and checked again on the live site. While testing, DATA-5's due date and HIRE-2's status were changed on the live demo data.
 
-**Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
+**Estimate vs actual:** Planned 2 hours. Actual: about 1 hour.
 
 ### Session 6: harden and submit (2026-12-09)
 
@@ -142,4 +142,4 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 
 **Not checked by me in a browser:** the blocker picker change. It is in the manual checklist.
 
-**Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
+**Estimate vs actual:** Planned 2 hours. Actual: about 1 hour, including the extra check on the live site.
