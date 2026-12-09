@@ -31,14 +31,14 @@ export default function FilterBar({ params, onChange, showAssignee, exportHref }
 
   const sort = params.get('sort') ?? 'updatedAt';
   const order = params.get('order') ?? DEFAULT_ORDER[sort];
-  const hasFilters = ['q', 'projectId', 'status', 'priority', 'assignee', 'overdue', 'includeArchived'].some((k) => params.has(k) && !(k === 'assignee' && !showAssignee));
+  const hasFilters = ['q', 'projectId', 'status', 'priority', 'assignee', 'overdue', 'includeArchived'].some((k) => params.get(k) && !(k === 'assignee' && !showAssignee));
 
   return (
     <Group align="flex-end" gap="sm">
       <TextInput label="Search" placeholder="Title or description" value={text} onChange={(e) => setText(e.currentTarget.value)} w={220} />
       <MultiSelect
         label="Project"
-        placeholder={params.has('projectId') ? undefined : 'All'}
+        placeholder={list(params.get('projectId')).length > 0 ? undefined : 'All'}
         data={(projects.data ?? []).map((p) => ({ value: p.id, label: `${p.key} · ${p.name}` }))}
         value={list(params.get('projectId'))}
         onChange={(v) => onChange({ projectId: v.join(',') })}
@@ -47,7 +47,7 @@ export default function FilterBar({ params, onChange, showAssignee, exportHref }
       />
       <MultiSelect
         label="Status"
-        placeholder={params.has('status') ? undefined : 'Any'}
+        placeholder={list(params.get('status')).length > 0 ? undefined : 'Any'}
         data={STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
         value={list(params.get('status'))}
         onChange={(v) => onChange({ status: v.join(',') })}
@@ -56,7 +56,7 @@ export default function FilterBar({ params, onChange, showAssignee, exportHref }
       />
       <MultiSelect
         label="Priority"
-        placeholder={params.has('priority') ? undefined : 'Any'}
+        placeholder={list(params.get('priority')).length > 0 ? undefined : 'Any'}
         data={PRIORITIES.map((s) => ({ value: s, label: PRIORITY_LABELS[s] }))}
         value={list(params.get('priority'))}
         onChange={(v) => onChange({ priority: v.join(',') })}

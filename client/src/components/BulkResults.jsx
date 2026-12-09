@@ -7,11 +7,11 @@ export default function BulkResults({ result, onClose }) {
   if (!result) return null;
   const { summary, results } = result;
   return (
-    <Modal opened onClose={onClose} title="Bulk action finished" size="lg">
+    <Modal opened onClose={onClose} title="Bulk action finished" size="xl">
       <Text mb="sm">
         {summary.updated} updated, {summary.unchanged} unchanged, {summary.rejected} rejected.
       </Text>
-      <Table.ScrollContainer minWidth={420}>
+      <Table.ScrollContainer minWidth={520}>
         <Table>
           <Table.Thead>
             <Table.Tr>
@@ -23,8 +23,8 @@ export default function BulkResults({ result, onClose }) {
           <Table.Tbody>
             {results.map((r) => (
               <Table.Tr key={r.taskId}>
-                <Table.Td>{r.ref ?? 'Unknown task'}</Table.Td>
-                <Table.Td>
+                <Table.Td style={{ whiteSpace: 'nowrap' }}>{r.ref ?? 'Unknown task'}</Table.Td>
+                <Table.Td style={{ whiteSpace: 'nowrap' }}>
                   <Badge color={COLORS[r.outcome]} variant="light">
                     {r.outcome}
                   </Badge>

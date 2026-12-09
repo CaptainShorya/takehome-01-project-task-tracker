@@ -103,4 +103,6 @@ The order puts the riskiest shared foundations first. Sign-in and "who can see w
 
 **Left for later:** dashboard tiles linking into the list (session 5). A "my tasks" count in the nav. Picking one specific person in the Assignee filter (the server supports it; the dropdown offers Me and Unassigned).
 
+**Checked by hand on the live site:** all 26 checklist steps pass (steps 1-16 by me, 17-26 run through the browser). Two cosmetic problems turned up and were fixed afterwards: the "REJECTED" badge was cut off in the bulk results dialog, and the Project filter looked empty when the URL had an empty `projectId=`.
+
 **Estimate vs actual:** Planned 2 hours. <!-- add your own total hours here -->
